@@ -3,6 +3,16 @@ import { useStore, invoiceFor, paidOf, balanceOf, collectionRate } from '../lib/
 import { CLASSES, classById, money } from '../lib/seed.js';
 import { PageHead, StatCard, Modal, Empty } from './ui.jsx';
 
+// Printed statements are HTML. Escape every value that comes from a record.
+const esc = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;',
+  }[c]));
+
 export default function Fees() {
   const { data, session, addPayment } = useStore();
   const role = session?.role || 'admin';
@@ -66,12 +76,12 @@ export default function Fees() {
     const win = window.open('', '_blank', 'width=760,height=900');
     if (!win) return;
     const rows = inv.items
-      .map((it) => `<tr><td>${it.desc}</td><td style="text-align:right">${money(it.amount)}</td></tr>`)
+      .map((it) => `<tr><td>${esc(it.desc)}</td><td style="text-align:right">${money(it.amount)}</td></tr>`)
       .join('');
     const pays = inv.payments
-      .map((p) => `<tr><td>${p.date}</td><td>${p.method}</td><td>${p.ref}</td><td style="text-align:right">${money(p.amount)}</td></tr>`)
+      .map((p) => `<tr><td>${esc(p.date)}</td><td>${esc(p.method)}</td><td>${esc(p.ref)}</td><td style="text-align:right">${money(p.amount)}</td></tr>`)
       .join('');
-    win.document.write(`<!doctype html><html><head><title>Fee statement · ${learner.name}</title>
+    win.document.write(`<!doctype html><html><head><title>Fee statement · ${esc(learner.name)}</title>
       <style>
         body{font-family:Georgia,serif;color:#17150f;padding:36px;max-width:680px;margin:auto}
         h1{font-size:22px;margin:0 0 2px} .sub{font-family:monospace;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#6d6655}
@@ -81,13 +91,13 @@ export default function Fees() {
         .total{font-weight:700;font-size:15px} .bal{background:#f3eee2;padding:12px;margin-top:16px;border:2px solid #17150f;font-size:15px}
         .meta{display:flex;gap:32px;margin-top:14px;font-size:13px} .meta span{display:block;font-family:monospace;font-size:10px;color:#6d6655;text-transform:uppercase}
       </style></head><body>
-      <h1>${data.school.name}</h1>
-      <div class="sub">${data.school.county} · ${data.school.code} · fee statement</div>
+      <h1>${esc(data.school.name)}</h1>
+      <div class="sub">${esc(data.school.county)} · ${esc(data.school.code)} · fee statement</div>
       <div class="meta">
-        <div><span>Learner</span>${learner.name}</div>
-        <div><span>Admission</span>${learner.adm}</div>
-        <div><span>Class</span>${clsName}</div>
-        <div><span>Term</span>${inv.term}</div>
+        <div><span>Learner</span>${esc(learner.name)}</div>
+        <div><span>Admission</span>${esc(learner.adm)}</div>
+        <div><span>Class</span>${esc(clsName)}</div>
+        <div><span>Term</span>${esc(inv.term)}</div>
       </div>
       <h2>Invoiced items</h2>
       <table><thead><tr><th>Item</th><th style="text-align:right">Amount</th></tr></thead><tbody>${rows}
