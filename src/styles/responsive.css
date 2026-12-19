@@ -147,6 +147,10 @@
     font-size: 2rem;
     margin-top: 1rem;
   }
+  /* the big circle sat over the heading on phones */
+  .auth-art .circles {
+    display: none;
+  }
   .auth-art .quote-line {
     display: none;
   }
@@ -226,10 +230,294 @@
   .topbar .crumb {
     display: none;
   }
+
+  /* ---------- phones: fit the page, stop sideways slide and tap-zoom ---------- */
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
+  }
+  body {
+    overflow-x: clip;
+  }
+
+  /* iOS zooms the whole page when a field under 16px gets focus */
+  input:not([type='checkbox']):not([type='radio']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+
+  /* tables become stacked cards so nothing slides */
+  .table-wrap {
+    overflow-x: visible;
+  }
+  table.table {
+    font-size: 0.9rem;
+  }
+  table.table thead {
+    display: none;
+  }
+  table.table,
+  table.table tbody,
+  table.table tr,
+  table.table td {
+    display: block;
+    width: 100%;
+  }
+  table.table tr {
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--white);
+    padding: 0.55rem 0.75rem;
+    margin-bottom: 0.7rem;
+  }
+  table.table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  table.table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.9rem;
+    border: 0;
+    padding: 0.18rem 0;
+    text-align: right;
+  }
+  table.table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-align: left;
+  }
+  table.table td:not([data-label])::before,
+  table.table td[data-label='']::before {
+    content: none;
+  }
+  table.table td .person,
+  table.table .actions {
+    white-space: normal;
+    justify-content: flex-end;
+  }
+
+  /* timetable: one card per day, each period on its own line */
+  table.table.timetable tr {
+    padding: 0;
+    overflow: hidden;
+  }
+  table.table.timetable tr td:first-child {
+    background: var(--paper-2);
+    font-family: var(--mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.4rem 0.75rem;
+  }
+  table.table.timetable td {
+    min-width: 0;
+    height: auto;
+    border: 0;
+    border-top: 1px dashed rgba(23, 21, 15, 0.2);
+    padding: 0.4rem 0.75rem;
+  }
+  table.table.timetable tr td:first-child {
+    border-top: 0;
+  }
+  table.table.timetable td:first-child::before {
+    content: none;
+  }
+
+  /* report card: stop the sheet from being wider than the screen */
+  .report-sheet {
+    padding: 0.9rem;
+  }
+  .report-sheet .rc-head {
+    flex-wrap: wrap;
+  }
+  .report-sheet .rc-head h2 {
+    font-size: 1.15rem;
+  }
+  .report-sheet .rc-head .rc-logo {
+    width: 42px;
+    height: 42px;
+    font-size: 1.1rem;
+  }
+  .rc-meta {
+    gap: 0.5rem;
+    font-size: 0.78rem;
+  }
+  .rc-table {
+    font-size: 0.66rem;
+    table-layout: fixed;
+  }
+  .rc-table th {
+    font-size: 0.5rem;
+    letter-spacing: 0;
+  }
+  .rc-table th,
+  .rc-table td {
+    padding: 0.28rem 0.18rem;
+  }
+  .rc-foot {
+    flex-wrap: wrap;
+    gap: 0.8rem;
+  }
+  .rc-sign {
+    min-width: 0;
+    flex: 1 1 40%;
+  }
+
+  .kpi b {
+    font-size: 1.35rem;
+  }
+  .table.timetable th,
+  .table.timetable td {
+    font-size: 0.82rem;
+  }
+
+  /* filters and search fields use the full card width */
+  .panel-head {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .toolbar {
+    width: 100%;
+  }
+  .toolbar .input,
+  .toolbar select,
+  .toolbar .search {
+    width: 100%;
+    min-width: 0;
+  }
+
+  /* marks entry: name plus three narrow term columns, nothing wider than the card */
+  .table-wrap > div {
+    min-width: 0 !important;
+  }
+  .mark-row {
+    grid-template-columns: minmax(0, 1fr) repeat(3, 46px);
+    gap: 0.3rem;
+    padding: 0.4rem 0.55rem;
+  }
+  .mark-row.head {
+    font-size: 0.5rem;
+    letter-spacing: 0;
+  }
+  .mark-row.head > span:last-child {
+    display: none;
+  }
+  .mark-row input {
+    font-size: 16px;
+    padding: 0.3rem 0.1rem;
+  }
+}
+
+/* tablets: same stacked rows so a small tablet does not slide either */
+@media (min-width: 621px) and (max-width: 860px) {
+  .table-wrap {
+    overflow-x: visible;
+  }
+  table.table thead {
+    display: none;
+  }
+  table.table,
+  table.table tbody,
+  table.table tr,
+  table.table td {
+    display: block;
+    width: 100%;
+  }
+  table.table tr {
+    border: 1.5px solid var(--ink);
+    border-radius: var(--radius);
+    background: var(--white);
+    padding: 0.7rem 0.9rem;
+    margin-bottom: 0.8rem;
+  }
+  table.table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 1rem;
+    border: 0;
+    padding: 0.2rem 0;
+    text-align: right;
+  }
+  table.table td::before {
+    content: attr(data-label);
+    flex: 0 0 auto;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  table.table td:not([data-label])::before,
+  table.table td[data-label='']::before {
+    content: none;
+  }
+  table.table .actions {
+    justify-content: flex-end;
+  }
+
+  table.table.timetable tr {
+    padding: 0;
+    overflow: hidden;
+  }
+  table.table.timetable tr td:first-child {
+    background: var(--paper-2);
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 0.45rem 0.9rem;
+    border-top: 0;
+  }
+  table.table.timetable td:first-child::before {
+    content: none;
+  }
+  table.table.timetable td {
+    min-width: 0;
+    height: auto;
+    border: 0;
+    border-top: 1px dashed rgba(23, 21, 15, 0.2);
+    padding: 0.45rem 0.9rem;
+  }
 }
 
 /* print */
 @media print {
+  /* undo the phone card layout so paper keeps real tables */
+  html,
+  body {
+    overflow-x: visible;
+  }
+  table.table,
+  table.table thead,
+  table.table tbody,
+  table.table tr,
+  table.table td,
+  table.table th {
+    display: revert;
+  }
+  table.table td::before {
+    content: none;
+  }
+  table.table tr {
+    border: 0;
+    margin: 0;
+    padding: 0;
+  }
+  .report-sheet .rc-foot {
+    flex-wrap: nowrap;
+  }
+  .rc-sign {
+    min-width: 160px;
+  }
   body {
     background: #fff;
   }
