@@ -1,45 +1,62 @@
 # Somo School Suite
 
-Somo is a school platform for Kenyan schools. One workspace for learners,
-learning areas, marks, report cards, fees, timetables and announcements.
-It supports CBE (PP1 to Grade 9) and 8-4-4 (Form 3 and Form 4).
+A school management site for Kenyan schools. It covers CBE and 8-4-4 classes:
+learners, learning areas, marks, report cards, fees, timetables, analytics,
+teachers and announcements.
 
-## Run locally
+**Live site:** https://somo-school-suite-ov294x.freebuff.site
+
+## Try the demo
+
+1. Open the live link.
+2. Click **Sign in**.
+3. Enter any email and a password of 8 or more characters.
+4. Use **View as** in the sidebar to see the admin, teacher, learner and parent views.
+
+The demo has 20 learners, 7 teachers, marks for three terms, fee invoices and
+announcements.
+
+## Run it
 
 ```bash
 npm install
-npm run dev
+npm run dev     # http://localhost:3000
+npm run build   # dist/
 ```
 
-Open http://localhost:3000.
+## How it works
 
-## Build
+- React 18, Vite 5 and React Router 6.
+- All data lives in `localStorage`. There is no server and no database.
+- Seed data is in `src/lib/seed.js`. The store is in `src/lib/store.jsx`.
 
-```bash
-npm run build
-npm run preview
-```
+## Security
 
-`dist/` holds the static build. Any static host works: set the build command to
-`npm run build`, the output directory to `dist`, and rewrite all routes to
-`/index.html` (single-page app).
+This version is a demo. It has no server, so no password is checked and no data
+leaves the browser. Do not put real learner records in it.
 
-## Demo
+The hosting layer is hardened:
 
-Sign in with any email and password. The workspace starts with sample learners,
-marks, fee invoices and announcements. Data is kept in the browser's
-`localStorage`; use the role switch in the sidebar to view the app as an admin,
-teacher, learner or parent.
+- Strict Content-Security-Policy on every response (own scripts only, fonts
+  from Google Fonts, no other origins).
+- `Strict-Transport-Security`, `X-Content-Type-Options: nosniff`,
+  `X-Frame-Options: DENY` and `frame-ancestors 'none'` to block framing.
+- `Referrer-Policy: strict-origin-when-cross-origin` and a strict
+  `Permissions-Policy`.
+- Only `GET` and `HEAD` are accepted; other methods get a 405.
+- Hashed assets are cached for a year; HTML is always revalidated.
+- Printed fee statements escape every field taken from a record.
+- The sign-in session is kept in `sessionStorage`, ends when the tab closes and
+  expires after 8 hours.
+- Emails are normalised and checked, and passwords need 8 or more characters.
 
-## Structure
+For a real school deployment you also need a server: real sign-in with hashed
+passwords, server-side role checks on every request, and a database with daily
+backups. The current site cannot provide those.
 
-- `src/site` public site: landing page, pathway finder, sign in, register.
-- `src/dash` school dashboard: overview, learners, academics, reports, fees,
-  timetable, analytics, staff and notices.
-- `src/lib/seed.js` sample data, CBE and 8-4-4 grade rules.
-- `src/lib/store.jsx` data store with localStorage persistence.
+## Deploy
 
-## Notes
+The site is live on Freebuff Sites, and `deploy/` holds the worker and manifest.
 
-The demo is a front-end only build. There is no server, so all data stays in the
-browser on the device that entered it.
+For Vercel: import the repo, keep the Vite preset (`npm run build`, output
+`dist`). `vercel.json` adds the SPA rewrite and the same security headers.
