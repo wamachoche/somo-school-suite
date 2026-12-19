@@ -110,7 +110,7 @@ export default function Timetable() {
                 <tr key={day}>
                   <td><b>{day.slice(0, 3)}</b></td>
                   {grid[day].map((cell, i) => (
-                    <td key={i} className={cell.break ? 'break-cell' : ''}>
+                    <td key={i} className={cell.break ? 'break-cell' : ''} data-label={PERIODS[i]}>
                       {cell.break ? 'Break' : <span>{cell.subject}</span>}
                     </td>
                   ))}
