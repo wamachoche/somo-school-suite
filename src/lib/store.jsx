@@ -2,7 +2,9 @@ import React, { createContext, useCallback, useContext, useEffect, useMemo, useS
 import { seedData, subjectsFor, classById, gradeOf, TERMS } from './seed.js';
 
 const DATA_KEY = 'somo.data.v2';
-const SESSION_KEY = 'somo.session.v2';
+const SESSION_KEY = 'somo.session.v3';
+// A demo sign-in ends after this long, or when the tab closes.
+const SESSION_HOURS = 8;
 
 const StoreCtx = createContext(null);
 
@@ -20,8 +22,17 @@ function loadData() {
 
 function loadSession() {
   try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    return raw ? JSON.parse(raw) : null;
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed?.user || !parsed?.expiresAt) return null;
+    if (Date.now() > parsed.expiresAt) {
+      sessionStorage.removeItem(SESSION_KEY);
+      return null;
+    }
+    const allowed = ['admin', 'teacher', 'student', 'parent'];
+    if (!allowed.includes(parsed.user.role)) return null;
+    return parsed.user;
   } catch {
     return null;
   }
@@ -41,8 +52,14 @@ export function StoreProvider({ children }) {
 
   useEffect(() => {
     try {
-      if (session) localStorage.setItem(SESSION_KEY, JSON.stringify(session));
-      else localStorage.removeItem(SESSION_KEY);
+      if (session) {
+        sessionStorage.setItem(
+          SESSION_KEY,
+          JSON.stringify({ user: session, expiresAt: Date.now() + SESSION_HOURS * 3600 * 1000 })
+        );
+      } else {
+        sessionStorage.removeItem(SESSION_KEY);
+      }
     } catch {
       /* ignore */
     }
