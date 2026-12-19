@@ -16,14 +16,25 @@ export default function Auth({ mode }) {
   const [learnerId, setLearnerId] = useState(data.learners[0]?.id || '');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
 
   const isRegister = mode === 'register';
+  const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
   const submit = (e) => {
     e.preventDefault();
-    if (!email.trim()) {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail) {
       setError('Enter an email address.');
+      return;
+    }
+    if (!EMAIL_RE.test(cleanEmail)) {
+      setError('Enter a valid email address.');
+      return;
+    }
+    if (password.length < 8) {
+      setError('The password must have at least 8 characters.');
       return;
     }
     if (isRegister && !name.trim()) {
@@ -37,8 +48,8 @@ export default function Auth({ mode }) {
     if (isRegister) updateSchool({ name: name.trim(), code: 'NEW-SCHOOL' });
     signIn({
       role: isRegister ? 'admin' : role,
-      email: email.trim(),
-      name: isRegister ? 'New admin' : email.trim().split('@')[0],
+      email: cleanEmail,
+      name: isRegister ? 'New admin' : cleanEmail.split('@')[0],
       learnerId: role === 'student' || role === 'parent' ? learnerId : null,
     });
     navigate('/app');
@@ -169,7 +180,16 @@ export default function Auth({ mode }) {
             </div>
             <div className="field">
               <label htmlFor="password">Password</label>
-              <input id="password" type="password" defaultValue="demo1234" autoComplete="current-password" />
+              <input
+                id="password"
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="At least 8 characters"
+                autoComplete={isRegister ? 'new-password' : 'current-password'}
+                minLength={8}
+                required
+              />
             </div>
 
             <button className="btn btn-ink btn-block" type="submit" style={{ marginTop: '0.4rem' }}>
@@ -178,8 +198,10 @@ export default function Auth({ mode }) {
           </form>
 
           <div className="demo-note">
-            <b>Demo:</b> any email and password work. The workspace already has{' '}
-            {data.learners.length} learners, marks, fees and announcements to try.
+            <b>Demo:</b> use any email and a password of 8 or more characters.
+            The workspace already has {data.learners.length} learners, marks,
+            fees and announcements to try. This demo has no server. All data
+            stays in this browser only.
           </div>
 
           <p className="auth-foot">
