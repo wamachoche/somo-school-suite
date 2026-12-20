@@ -12,9 +12,15 @@ const PERIODS = [
   '10:30 – 11:10',
   '11:10 – 11:50',
   '11:50 – 12:30',
+  '12:30 – 2:00',
   '2:00 – 2:40',
 ];
-const BREAK_INDEX = 3;
+const BREAKS = { 3: 'Break', 7: 'Lunch' };
+const isBreak = (i) => Object.prototype.hasOwnProperty.call(BREAKS, i);
+const PERIOD_NUMBERS = PERIODS.map((_, i) => {
+  if (isBreak(i)) return null;
+  return i + 1 - Object.keys(BREAKS).filter((k) => Number(k) < i).length;
+});
 
 function buildTimetable(subjects, seed) {
   let a = seed >>> 0;
@@ -26,7 +32,7 @@ function buildTimetable(subjects, seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 
-  const teachingSlots = PERIODS.map((_, i) => i).filter((i) => i !== BREAK_INDEX);
+  const teachingSlots = PERIODS.map((_, i) => i).filter((i) => !isBreak(i));
   const pool = [...subjects];
   // Every subject gets at least two slots before we repeat.
   const bag = [];
@@ -39,7 +45,7 @@ function buildTimetable(subjects, seed) {
   let cursor = 0;
   DAYS.forEach((day) => {
     grid[day] = PERIODS.map((_, i) => {
-      if (i === BREAK_INDEX) return { break: true, label: 'Break' };
+      if (isBreak(i)) return { break: true, label: BREAKS[i] };
       const subject = bag[cursor % bag.length];
       cursor += 1;
       return { subject };
@@ -98,8 +104,8 @@ export default function Timetable() {
               <tr>
                 <th>Day</th>
                 {PERIODS.map((p, i) => (
-                  <th key={p} style={i === BREAK_INDEX ? { textAlign: 'center' } : undefined}>
-                    {i === BREAK_INDEX ? 'Break' : `P${i < BREAK_INDEX ? i + 1 : i}`}
+                  <th key={p} style={isBreak(i) ? { textAlign: 'center' } : undefined}>
+                    {isBreak(i) ? BREAKS[i] : `P${PERIOD_NUMBERS[i]}`}
                     <div style={{ fontWeight: 400, fontSize: '0.58rem', letterSpacing: 0 }}>{p}</div>
                   </th>
                 ))}
@@ -111,7 +117,7 @@ export default function Timetable() {
                   <td><b>{day.slice(0, 3)}</b></td>
                   {grid[day].map((cell, i) => (
                     <td key={i} className={cell.break ? 'break-cell' : ''} data-label={PERIODS[i]}>
-                      {cell.break ? 'Break' : <span>{cell.subject}</span>}
+                      {cell.break ? cell.label : <span>{cell.subject}</span>}
                     </td>
                   ))}
                 </tr>
@@ -137,7 +143,7 @@ export default function Timetable() {
           <div className="panel-head"><h3>How this is built</h3></div>
           <div className="panel-body" style={{ fontSize: '0.85rem', color: 'var(--ink-2)' }}>
             Somo fills the teaching periods from the class’s learning areas, keeps
-            the break fixed, and gives each subject a fair share of the week.
+            the morning break and lunch fixed, and gives each subject a fair share of the week.
             Generate again for a different arrangement, then print and pin it up.
           </div>
         </div>
