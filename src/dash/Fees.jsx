@@ -25,6 +25,7 @@ export default function Fees() {
   const [pay, setPay] = useState(null);
   const [payForm, setPayForm] = useState({ amount: '', method: 'M-Pesa', ref: '' });
   const [statement, setStatement] = useState(null);
+  const [payError, setPayError] = useState('');
   const [toast, setToast] = useState('');
 
   const say = (m) => {
@@ -57,18 +58,23 @@ export default function Fees() {
   const rate = collectionRate(data);
 
   const openPay = (inv) => {
+    setPayError('');
     setPayForm({ amount: String(balanceOf(inv)), method: 'M-Pesa', ref: '' });
     setPay(inv);
   };
 
-  const savePayment = (e) => {
+  const savePayment = async (e) => {
     e.preventDefault();
-    const amount = Number(payForm.amount);
-    if (!amount || amount <= 0) return;
-    addPayment(pay.id, amount, payForm.method, payForm.ref || 'MANUAL');
+    // The store checks the amount, the balance and the receipt number again.
+    const error = await addPayment(pay.id, payForm.amount, payForm.method, payForm.ref);
+    if (error) {
+      setPayError(error);
+      return;
+    }
     const learner = data.learners.find((l) => l.id === pay.learnerId);
     setPay(null);
-    say(`${money(amount)} recorded for ${learner?.name || 'learner'}.`);
+    setPayError('');
+    say(`${money(payForm.amount)} recorded for ${learner?.name || 'learner'}.`);
   };
 
   const printStatement = (inv, learner) => {
@@ -191,17 +197,17 @@ export default function Fees() {
                   const bal = balanceOf(inv);
                   return (
                     <tr key={inv.id}>
-                      <td>{l.name}<span className="mono" style={{ display: 'block' }}>{l.adm}</span></td>
-                      <td className="mono">{classById(l.cls).name}</td>
-                      <td>{money(inv.total)}</td>
-                      <td>{money(paidOf(inv))}</td>
-                      <td><b>{money(bal)}</b></td>
-                      <td>
+                      <td data-label="Learner">{l.name}<span className="mono" style={{ display: 'block' }}>{l.adm}</span></td>
+                      <td className="mono" data-label="Class">{classById(l.cls).name}</td>
+                      <td data-label="Invoiced">{money(inv.total)}</td>
+                      <td data-label="Paid">{money(paidOf(inv))}</td>
+                      <td data-label="Balance"><b>{money(bal)}</b></td>
+                      <td data-label="Status">
                         <span className={`badge ${bal > 0 ? 'warn' : 'good'}`}>
                           {bal > 0 ? 'Owing' : 'Cleared'}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Actions">
                         <div className="actions">
                           <button className="btn btn-sm" onClick={() => setStatement({ inv, l })}>Statement</button>
                           <button className="btn btn-ink btn-sm" onClick={() => openPay(inv)}>Pay</button>
@@ -234,14 +240,31 @@ export default function Fees() {
             </>
           }
         >
-          <form id="pay-form" onSubmit={savePayment}>
+          <form id="pay-form" onSubmit={savePayment} noValidate>
             <div className="notice">
               {data.learners.find((l) => l.id === pay.learnerId)?.name} · invoiced {money(pay.total)} · balance {money(balanceOf(pay))}
             </div>
+            {payError && (
+              <div className="form-error" role="alert">
+                {payError}
+              </div>
+            )}
             <div className="form-grid">
               <div className="field">
                 <label htmlFor="amount">Amount (Ksh)</label>
-                <input id="amount" type="number" min="1" value={payForm.amount} onChange={(e) => setPayForm({ ...payForm, amount: e.target.value })} autoFocus />
+                <input
+                  id="amount"
+                  type="number"
+                  min="1"
+                  max={balanceOf(pay)}
+                  step="1"
+                  value={payForm.amount}
+                  onChange={(e) => {
+                    setPayError('');
+                    setPayForm({ ...payForm, amount: e.target.value });
+                  }}
+                  autoFocus
+                />
               </div>
               <div className="field">
                 <label htmlFor="method">Method</label>
@@ -255,8 +278,20 @@ export default function Fees() {
             </div>
             <div className="field">
               <label htmlFor="ref">Receipt / reference</label>
-              <input id="ref" value={payForm.ref} onChange={(e) => setPayForm({ ...payForm, ref: e.target.value })} placeholder="e.g. QK482913" />
+              <input
+                id="ref"
+                value={payForm.ref}
+                onChange={(e) => {
+                  setPayError('');
+                  setPayForm({ ...payForm, ref: e.target.value });
+                }}
+                placeholder="e.g. QK482913"
+              />
             </div>
+            <p style={{ fontSize: '0.78rem', color: 'var(--muted)' }}>
+              The recorded amount cannot be more than the balance. A receipt
+              number can only be used once.
+            </p>
           </form>
         </Modal>
       )}
@@ -314,9 +349,9 @@ function Statement({ invoice, learner }) {
           </thead>
           <tbody>
             {invoice.items.map((it) => (
-              <tr key={it.desc}><td>{it.desc}</td><td>{money(it.amount)}</td></tr>
+              <tr key={it.desc}><td data-label="Item">{it.desc}</td><td data-label="Amount">{money(it.amount)}</td></tr>
             ))}
-            <tr><td><b>Total</b></td><td><b>{money(invoice.total)}</b></td></tr>
+            <tr><td data-label="Total"><b>Total</b></td><td data-label="Amount"><b>{money(invoice.total)}</b></td></tr>
           </tbody>
         </table>
       </div>
@@ -330,14 +365,14 @@ function Statement({ invoice, learner }) {
             {invoice.payments.length ? (
               invoice.payments.map((p) => (
                 <tr key={p.id}>
-                  <td className="mono">{p.date}</td>
-                  <td>{p.method}</td>
-                  <td className="mono">{p.ref}</td>
-                  <td>{money(p.amount)}</td>
+                  <td className="mono" data-label="Date">{p.date}</td>
+                  <td data-label="Method">{p.method}</td>
+                  <td className="mono" data-label="Receipt">{p.ref}</td>
+                  <td data-label="Amount">{money(p.amount)}</td>
                 </tr>
               ))
             ) : (
-              <tr><td colSpan="4" className="mono">No payments recorded yet.</td></tr>
+              <tr><td colSpan="4" className="mono" data-label="Payments">No payments recorded yet.</td></tr>
             )}
           </tbody>
         </table>

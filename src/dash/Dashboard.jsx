@@ -46,6 +46,7 @@ export default function Dashboard() {
 
   return (
     <div className="shell">
+      <a className="skip-link" href="#main">Skip to main content</a>
       {open && <div className="scrim" onClick={() => setOpen(false)} />}
       <aside className={`side ${open ? 'open' : ''}`}>
         <Link to="/" className="brand">
@@ -80,9 +81,10 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="field" style={{ marginBottom: '0.5rem' }}>
-            <label style={{ color: 'rgba(243,238,226,0.5)' }}>View as</label>
+            <label style={{ color: 'rgba(243,238,226,0.5)' }}>View as (demo)</label>
             <select
               value={role}
+              aria-label="View the demo as a role"
               onChange={(e) => switchRole(e.target.value)}
               style={{ background: 'rgba(243,238,226,0.08)', color: 'var(--paper)', borderColor: 'rgba(243,238,226,0.35)' }}
             >
@@ -95,9 +97,10 @@ export default function Dashboard() {
           </div>
           {(role === 'student' || role === 'parent') && (
             <div className="field" style={{ marginBottom: '0.5rem' }}>
-              <label style={{ color: 'rgba(243,238,226,0.5)' }}>Learner</label>
+              <label style={{ color: 'rgba(243,238,226,0.5)' }}>Learner (demo)</label>
               <select
                 value={session?.learnerId || data.learners[0]?.id}
+                aria-label="Choose the learner shown in this demo"
                 onChange={(e) => switchRole(role, e.target.value)}
                 style={{ background: 'rgba(243,238,226,0.08)', color: 'var(--paper)', borderColor: 'rgba(243,238,226,0.35)' }}
               >
@@ -124,7 +127,7 @@ export default function Dashboard() {
         </div>
       </aside>
 
-      <div className="dash-main">
+      <main className="dash-main" id="main" tabIndex={-1}>
         <div className="topbar">
           <div className="row">
             <button className="menu-btn" onClick={() => setOpen(true)} aria-label="Open menu">☰</button>
@@ -138,7 +141,7 @@ export default function Dashboard() {
           </div>
         </div>
         <Outlet />
-      </div>
+      </main>
     </div>
   );
 }

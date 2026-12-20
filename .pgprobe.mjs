@@ -1,0 +1,13 @@
+import EmbeddedPostgres from 'embedded-postgres';
+const pg = new EmbeddedPostgres({ databaseDir: '/tmp/pgdata', user: 'postgres', password: 'postgres', port: 55432, persistent: false, initdbFlags: ['--encoding=UTF8','--locale=C'] });
+await pg.initialise();
+await pg.start();
+await pg.createDatabase('somo_probe');
+const { Client } = await import('pg');
+const c = new Client({ host: 'localhost', port: 55432, user: 'postgres', password: 'postgres', database: 'somo_probe' });
+await c.connect();
+const r = await c.query('select version()');
+console.log(r.rows[0].version.slice(0,40));
+await c.end();
+await pg.stop();
+console.log('PG OK');

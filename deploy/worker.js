@@ -9,7 +9,7 @@ const SECURITY_HEADERS = {
     "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
     "font-src 'self' https://fonts.gstatic.com",
     "img-src 'self' data:",
-    "connect-src 'self'",
+    "connect-src 'self' https:",
     "form-action 'self'",
     "frame-ancestors 'none'",
     "base-uri 'none'",

@@ -45,7 +45,7 @@ export default function Academics() {
     ? Math.round(marksThisTerm.reduce((s, v) => s + Number(v), 0) / marksThisTerm.length)
     : null;
 
-  const addCustomArea = (e) => {
+  const addCustomArea = async (e) => {
     e.preventDefault();
     const name = newArea.trim();
     if (!name) return;
@@ -53,7 +53,8 @@ export default function Academics() {
       say('That learning area already exists in this class.');
       return;
     }
-    addArea(cls, name);
+    const error = await addArea(cls, name);
+    if (error) { say(error); return; }
     setNewArea('');
     say(`${name} added to ${info.name}.`);
   };
@@ -103,7 +104,7 @@ export default function Academics() {
             </div>
 
             <div className="table-wrap">
-              <div style={{ minWidth: 560 }}>
+              <div>
                 <div className="mark-row head">
                   <span>Learner</span>
                   {TERMS.map((t) => <span key={t} style={{ textAlign: 'center' }}>{t}</span>)}
@@ -129,7 +130,10 @@ export default function Academics() {
                             value={value ?? ''}
                             placeholder="–"
                             aria-label={`${l.name} ${activeSubject} ${t}`}
-                            onChange={(e) => setMark(l.id, activeSubject, t, e.target.value)}
+                            onChange={(e) => {
+                              const error = setMark(l.id, activeSubject, t, e.target.value);
+                              if (error) say(error);
+                            }}
                           />
                         );
                       })}
@@ -197,20 +201,21 @@ export default function Academics() {
                     const custom = (data.extraAreas?.[cls] || []).includes(a);
                     return (
                       <tr key={a}>
-                        <td className="mono">{String(i + 1).padStart(2, '0')}</td>
-                        <td>{a}</td>
-                        <td>
+                        <td className="mono" data-label="Number">{String(i + 1).padStart(2, '0')}</td>
+                        <td data-label="Learning area">{a}</td>
+                        <td data-label="Source">
                           <span className={`badge ${custom ? 'warn' : 'plain'}`}>
                             {custom ? 'School-added' : 'Standard'}
                           </span>
                         </td>
-                        <td>
+                        <td data-label="Manage">
                           <div className="actions">
                             {custom && (
                               <button
                                 className="btn btn-sm btn-danger"
-                                onClick={() => {
-                                  removeArea(cls, a);
+                                onClick={async () => {
+                                  const error = await removeArea(cls, a);
+                                  if (error) { say(error); return; }
                                   say(`${a} removed.`);
                                 }}
                               >

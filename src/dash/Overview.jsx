@@ -4,12 +4,11 @@ import {
   CLASSES, TERMS, classById, money, cbeGrade, gradeOf, CBE_LABEL,
 } from '../lib/seed.js';
 import { PageHead, StatCard, GradeBadge, Avatar, BarChart, Donut, Empty } from './ui.jsx';
+import { activeTerm, greeting } from '../lib/rules.js';
 
-const TERM = 'Term 2';
-
-function schoolMean(learners, data) {
+function schoolMean(learners, data, term) {
   const vals = learners
-    .map((l) => meanOf(data, l, TERM))
+    .map((l) => meanOf(data, l, term))
     .filter((v) => v !== null);
   if (!vals.length) return null;
   return Math.round(vals.reduce((s, v) => s + v, 0) / vals.length);
@@ -27,8 +26,12 @@ export default function Overview() {
   }
 
   const learners = learnersFor(role);
-  const mean = schoolMean(learners, data);
-  const prevMean = schoolMean(learners, { ...data, assessments: shiftTermDown(data.assessments) });
+  const term = activeTerm(data.school.term);
+  const mean = schoolMean(learners, data, term);
+  // Compare with the real Term 1 marks, not a made-up copy.
+  const prevMean = term === 'Term 1' ? null : schoolMean(learners, data, 'Term 1');
+  const girls = learners.filter((l) => l.gender === 'F').length;
+  const boys = learners.filter((l) => l.gender === 'M').length;
   const rate = collectionRate(data);
   const expected = data.invoices.reduce((s, i) => s + i.total, 0);
   const paid = data.invoices.reduce((s, i) => s + paidOf(i), 0);
@@ -37,13 +40,13 @@ export default function Overview() {
   const classData = CLASSES.map((c) => {
     const rows = learners.filter((l) => l.cls === c.id);
     const m = rows.length
-      ? Math.round(rows.map((l) => meanOf(data, l, TERM) || 0).reduce((s, v) => s + v, 0) / rows.length)
+      ? Math.round(rows.map((l) => meanOf(data, l, term) || 0).reduce((s, v) => s + v, 0) / rows.length)
       : 0;
     return { label: c.name.replace('Grade ', 'G').replace('Form ', 'F'), value: m, display: String(m) };
   });
 
   const ranked = learners
-    .map((l) => ({ ...l, m: meanOf(data, l, TERM) }))
+    .map((l) => ({ ...l, m: meanOf(data, l, term) }))
     .filter((l) => l.m !== null)
     .sort((a, b) => b.m - a.m)
     .slice(0, 6);
@@ -52,7 +55,7 @@ export default function Overview() {
     <div className="page">
       <PageHead
         eyebrow={`${data.school.term} · live dashboard`}
-        title={`Good morning, ${data.school.name.split(' ')[0]}.`}
+        title={`${greeting()}, ${data.school.name.split(' ')[0]}.`}
         sub="Here is the school at a glance: performance, money and the notices that need a reminder."
         actions={
           <>
@@ -70,11 +73,11 @@ export default function Overview() {
       )}
 
       <div className="kpi-grid">
-        <StatCard label="Learners" value={learners.length} delta="+12 this term" icon="02" />
+        <StatCard label="Learners" value={learners.length} delta={`${girls} girls · ${boys} boys`} icon="02" />
         <StatCard
           label="School mean"
           value={mean === null ? '–' : `${mean}/100`}
-          delta={mean !== null && prevMean !== null ? `${mean >= prevMean ? '+' : ''}${mean - prevMean} vs Term 1` : 'Term 2 marks'}
+          delta={mean !== null && prevMean !== null ? `${mean >= prevMean ? '+' : ''}${mean - prevMean} vs Term 1` : `${term} marks`}
           down={mean !== null && prevMean !== null && mean < prevMean}
           icon="03"
         />
@@ -86,7 +89,7 @@ export default function Overview() {
         <div className="panel">
           <div className="panel-head">
             <h3>Mean score by class</h3>
-            <span className="label plain">Term 2 · out of 100</span>
+            <span className="label plain">{term} · out of 100</span>
           </div>
           <div className="panel-body">
             <BarChart data={classData} />
@@ -129,7 +132,7 @@ export default function Overview() {
       <div className="grid-2even">
         <div className="panel">
           <div className="panel-head">
-            <h3>Top learners · Term 2</h3>
+            <h3>Top learners · {term}</h3>
             <Link to="/app/learners" className="label plain">All learners →</Link>
           </div>
           <div className="table-wrap">
@@ -146,15 +149,15 @@ export default function Overview() {
                 <tbody>
                   {ranked.map((l) => (
                     <tr key={l.id}>
-                      <td>
+                      <td data-label="Learner">
                         <span className="person">
                           <Avatar name={l.name} small />
                           {l.name}
                         </span>
                       </td>
-                      <td className="mono">{classById(l.cls).name}</td>
-                      <td><b>{l.m}</b></td>
-                      <td>
+                      <td className="mono" data-label="Class">{classById(l.cls).name}</td>
+                      <td data-label="Mean"><b>{l.m}</b></td>
+                      <td data-label="Grade">
                         <GradeBadge grade={classById(l.cls).curriculum === 'CBE' ? cbeGrade(l.m) : gradeOf('8-4-4', l.m)} />
                       </td>
                     </tr>
@@ -193,6 +196,7 @@ export default function Overview() {
 // A personal dashboard for a learner or a parent.
 function PersonalOverview({ learner, role }) {
   const { data } = useStore();
+  const TERM = activeTerm(data.school.term);
   const cls = classById(learner.cls);
   const rows = marksFor(data, learner, TERM);
   const marked = rows.filter((r) => r.pct !== null);
@@ -219,7 +223,7 @@ function PersonalOverview({ learner, role }) {
 
       <div className="kpi-grid">
         <StatCard label="Term mean" value={mean === null ? '–' : `${mean}/100`} delta={mean !== null ? cbeGrade(mean) + ' · ' + CBE_LABEL[cbeGrade(mean)] : 'No marks yet'} icon="03" />
-        <StatCard label="Subjects marked" value={`${marked.length}/${rows.length}`} delta="Term 2" icon="02" />
+        <StatCard label="Subjects marked" value={`${marked.length}/${rows.length}`} delta={TERM} icon="02" />
         <StatCard label="Best subject" value={best ? best.subject : '–'} delta={best ? `${best.pct} · ${best.grade}` : 'Waiting for marks'} icon="★" />
         <StatCard label="Fee balance" value={balance ? money(balance) : 'Cleared'} delta={invoice ? `Invoiced ${money(invoice.total)}` : 'No invoice'} down={balance > 0} icon="05" />
       </div>
@@ -227,7 +231,7 @@ function PersonalOverview({ learner, role }) {
       <div className="grid-2">
         <div className="panel">
           <div className="panel-head">
-            <h3>Term 2 marks</h3>
+            <h3>{TERM} marks</h3>
             <GradeBadge grade={mean !== null ? cbeGrade(mean) : '–'} />
           </div>
           <div className="table-wrap">
@@ -245,10 +249,10 @@ function PersonalOverview({ learner, role }) {
                   const prev = data.assessments[`${learner.id}|${r.subject}`]?.['Term 1'];
                   return (
                     <tr key={r.subject}>
-                      <td>{r.subject}</td>
-                      <td><b>{r.pct ?? '–'}</b></td>
-                      <td><GradeBadge grade={r.grade} /></td>
-                      <td className="mono">{prev ?? '–'}</td>
+                      <td data-label="Learning area">{r.subject}</td>
+                      <td data-label="Mark"><b>{r.pct ?? '–'}</b></td>
+                      <td data-label="Grade"><GradeBadge grade={r.grade} /></td>
+                      <td className="mono" data-label="Term 1">{prev ?? '–'}</td>
                     </tr>
                   );
                 })}
@@ -341,11 +345,3 @@ function PersonalOverview({ learner, role }) {
   );
 }
 
-// Earlier-term helper so the "change vs Term 1" line is honest sample data.
-function shiftTermDown(assessments) {
-  const out = {};
-  Object.entries(assessments).forEach(([key, terms]) => {
-    out[key] = { ...terms, 'Term 2': terms['Term 1'], 'Term 3': terms['Term 2'] };
-  });
-  return out;
-}

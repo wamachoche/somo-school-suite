@@ -1,4 +1,5 @@
 // Shared dashboard widgets.
+import { useEffect, useId, useRef } from 'react';
 
 export function PageHead({ eyebrow, title, sub, actions }) {
   return (
@@ -30,12 +31,61 @@ export function GradeBadge({ grade }) {
   return <span className={`badge ${kind}`}>{grade}</span>;
 }
 
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
 export function Modal({ title, onClose, children, footer, wide }) {
+  const titleId = useId();
+  const panelRef = useRef(null);
+  const restoreTo = useRef(null);
+
+  useEffect(() => {
+    restoreTo.current = document.activeElement;
+    const panel = panelRef.current;
+    const first = panel?.querySelector('[autofocus], input, select, textarea, button');
+    if (first) first.focus();
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.stopPropagation();
+        onClose();
+        return;
+      }
+      if (e.key !== 'Tab' || !panel) return;
+      const items = [...panel.querySelectorAll(FOCUSABLE)].filter((el) => el.offsetParent !== null);
+      if (!items.length) return;
+      const firstItem = items[0];
+      const lastItem = items[items.length - 1];
+      if (e.shiftKey && document.activeElement === firstItem) {
+        e.preventDefault();
+        lastItem.focus();
+      } else if (!e.shiftKey && document.activeElement === lastItem) {
+        e.preventDefault();
+        firstItem.focus();
+      }
+    };
+
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+      if (restoreTo.current?.focus) restoreTo.current.focus();
+    };
+  }, [onClose]);
+
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="modal" style={wide ? { width: 'min(860px, 100%)' } : undefined} role="dialog" aria-modal="true">
+      <div
+        className="modal"
+        style={wide ? { width: 'min(860px, 100%)' } : undefined}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        ref={panelRef}
+      >
         <div className="modal-head">
-          <h3>{title}</h3>
+          <h3 id={titleId}>{title}</h3>
           <button className="close-x" onClick={onClose} aria-label="Close">✕</button>
         </div>
         <div className="modal-body">{children}</div>

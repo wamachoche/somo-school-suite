@@ -1,49 +1,147 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Component, lazy, Suspense } from 'react';
+import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import Landing from './site/Landing.jsx';
 import PathwayFinder from './site/PathwayFinder.jsx';
 import Auth from './site/Auth.jsx';
 import Dashboard from './dash/Dashboard.jsx';
-import Overview from './dash/Overview.jsx';
-import Learners from './dash/Learners.jsx';
-import Academics from './dash/Academics.jsx';
-import Reports from './dash/Reports.jsx';
-import Fees from './dash/Fees.jsx';
-import Timetable from './dash/Timetable.jsx';
-import Analytics from './dash/Analytics.jsx';
-import People from './dash/People.jsx';
 import { useStore } from './lib/store.jsx';
+import { can } from './lib/rules.js';
 
-function Protected({ children }) {
-  const { session } = useStore();
+// Each dashboard page loads on its own. The first visit stays small.
+const Overview = lazy(() => import('./dash/Overview.jsx'));
+const Learners = lazy(() => import('./dash/Learners.jsx'));
+const Academics = lazy(() => import('./dash/Academics.jsx'));
+const Reports = lazy(() => import('./dash/Reports.jsx'));
+const Fees = lazy(() => import('./dash/Fees.jsx'));
+const Timetable = lazy(() => import('./dash/Timetable.jsx'));
+const Analytics = lazy(() => import('./dash/Analytics.jsx'));
+const People = lazy(() => import('./dash/People.jsx'));
+
+class ErrorBoundary extends Component {
+  state = { error: null };
+
+  static getDerivedStateFromError(error) {
+    return { error };
+  }
+
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="page">
+          <div className="panel">
+            <div className="panel-body">
+              <h2>This page stopped working.</h2>
+              <p style={{ margin: '0.6rem 0 1rem', color: 'var(--ink-2)' }}>
+                Your saved records are still in this browser. Reload to open the
+                page again.
+              </p>
+              <div className="row">
+                <button className="btn btn-ink" onClick={() => window.location.reload()}>
+                  Reload the page
+                </button>
+                <Link className="btn" to="/app">Back to overview</Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function RequireRole({ area, children }) {
+  const { session, authChecked } = useStore();
+  if (!authChecked) return <Loading />;
   if (!session) return <Navigate to="/login" replace />;
+  if (!can(session.role, area)) return <NoAccess area={area} />;
   return children;
+}
+
+function NoAccess({ area }) {
+  return (
+    <div className="page">
+      <div className="panel">
+        <div className="panel-body">
+          <span className="label">Not allowed</span>
+          <h2 style={{ margin: '0.5rem 0' }}>You cannot open this page.</h2>
+          <p style={{ color: 'var(--ink-2)', marginBottom: '1rem' }}>
+            The {area} page is not part of your role. Ask the school admin if you
+            need access.
+          </p>
+          <Link className="btn btn-ink" to="/app">Back to overview</Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Loading() {
+  return (
+    <div className="page">
+      <div className="skeleton" role="status" aria-live="polite">
+        <span className="visually-hidden">Loading page</span>
+        <div className="sk-line lg" />
+        <div className="sk-grid">
+          <div className="sk-box" />
+          <div className="sk-box" />
+          <div className="sk-box" />
+          <div className="sk-box" />
+        </div>
+        <div className="sk-line" />
+        <div className="sk-line" />
+      </div>
+    </div>
+  );
 }
 
 export default function App() {
   return (
-    <Routes>
-      <Route path="/" element={<Landing />} />
-      <Route path="/pathway-finder" element={<PathwayFinder />} />
-      <Route path="/login" element={<Auth mode="login" />} />
-      <Route path="/register" element={<Auth mode="register" />} />
-      <Route
-        path="/app"
-        element={
-          <Protected>
-            <Dashboard />
-          </Protected>
-        }
-      >
-        <Route index element={<Overview />} />
-        <Route path="learners" element={<Learners />} />
-        <Route path="academics" element={<Academics />} />
-        <Route path="reports" element={<Reports />} />
-        <Route path="fees" element={<Fees />} />
-        <Route path="timetable" element={<Timetable />} />
-        <Route path="analytics" element={<Analytics />} />
-        <Route path="people" element={<People />} />
-      </Route>
-      <Route path="*" element={<Navigate to="/" replace />} />
-    </Routes>
+    <ErrorBoundary>
+      <Suspense fallback={<Loading />}>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/pathway-finder" element={<PathwayFinder />} />
+          <Route path="/login" element={<Auth mode="login" />} />
+          <Route path="/register" element={<Auth mode="register" />} />
+          <Route
+            path="/app"
+            element={
+              <RequireRole area="overview">
+                <Dashboard />
+              </RequireRole>
+            }
+          >
+            <Route index element={<Overview />} />
+            <Route path="learners" element={<RequireRole area="learners"><Learners /></RequireRole>} />
+            <Route path="academics" element={<RequireRole area="academics"><Academics /></RequireRole>} />
+            <Route path="reports" element={<RequireRole area="reports"><Reports /></RequireRole>} />
+            <Route path="fees" element={<RequireRole area="fees"><Fees /></RequireRole>} />
+            <Route path="timetable" element={<RequireRole area="timetable"><Timetable /></RequireRole>} />
+            <Route path="analytics" element={<RequireRole area="analytics"><Analytics /></RequireRole>} />
+            <Route path="people" element={<RequireRole area="people"><People /></RequireRole>} />
+          </Route>
+          <Route path="*" element={<NotFound />} />
+        </Routes>
+      </Suspense>
+    </ErrorBoundary>
+  );
+}
+
+function NotFound() {
+  return (
+    <div className="auth-page">
+      <main className="auth-panel">
+        <div className="auth-card">
+          <span className="label">Error 404</span>
+          <h2 style={{ margin: '0.5rem 0' }}>That page does not exist.</h2>
+          <p className="lead">The link may be old, or the address has a typo.</p>
+          <div className="row" style={{ marginTop: '1.2rem' }}>
+            <Link className="btn btn-ink" to="/">Go to the website</Link>
+            <Link className="btn" to="/app">Open the workspace</Link>
+          </div>
+        </div>
+      </main>
+    </div>
   );
 }

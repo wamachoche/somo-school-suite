@@ -5,6 +5,7 @@ import App from './App.jsx';
 import { StoreProvider } from './lib/store.jsx';
 import { startTableLabels } from './lib/tableLabels.js';
 import './styles.css';
+import './styles/extras.css';
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

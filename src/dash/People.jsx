@@ -34,10 +34,11 @@ export default function People() {
     say('Teacher added to the staff list.');
   };
 
-  const postNotice = (e) => {
+  const postNotice = async (e) => {
     e.preventDefault();
     if (!aForm.title.trim() || !aForm.body.trim()) return;
-    addAnnouncement({ ...aForm, title: aForm.title.trim(), body: aForm.body.trim() });
+    const error = await addAnnouncement({ ...aForm, title: aForm.title.trim(), body: aForm.body.trim() });
+    if (error) { say(error); return; }
     setAForm({ title: '', body: '', audience: 'All' });
     say('Announcement posted.');
   };
@@ -81,16 +82,16 @@ export default function People() {
                 <tbody>
                   {data.teachers.map((t) => (
                     <tr key={t.id}>
-                      <td>
+                      <td data-label="Teacher">
                         <span className="person">
                           <Avatar name={t.name} small />
                           {t.name}
                         </span>
                       </td>
-                      <td><span className={`badge ${t.role === 'Class Teacher' ? 'good' : 'plain'}`}>{t.role}</span></td>
-                      <td className="mono">{t.classes.map((c) => classById(c).name).join(', ') || '–'}</td>
-                      <td>{t.subjects.join(', ') || '–'}</td>
-                      <td>
+                      <td data-label="Role"><span className={`badge ${t.role === 'Class Teacher' ? 'good' : 'plain'}`}>{t.role}</span></td>
+                      <td className="mono" data-label="Classes">{t.classes.map((c) => classById(c).name).join(', ') || '–'}</td>
+                      <td data-label="Subjects">{t.subjects.join(', ') || '–'}</td>
+                      <td data-label="Actions">
                         <div className="actions">
                           <button
                             className="btn btn-sm btn-danger"
@@ -129,8 +130,9 @@ export default function People() {
                     {isAdmin && (
                       <button
                         className="btn btn-sm btn-danger no-print"
-                        onClick={() => {
-                          deleteAnnouncement(a.id);
+                        onClick={async () => {
+                          const _err = await deleteAnnouncement(a.id);
+                          if (_err) { say(_err); return; }
                           say('Notice removed.');
                         }}
                       >

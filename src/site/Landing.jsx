@@ -332,7 +332,10 @@ function Pricing() {
               <Link to="/register" className={`btn ${plan.featured ? 'btn-coral' : 'btn-ink'} btn-block`}>
                 Start with {plan.name}
               </Link>
-              <WhatsAppLink className="btn btn-block" label="Ask a question" />
+              <WhatsAppLink
+                className="btn btn-block"
+                label="Ask a question"
+              />
             </div>
           </div>
         ))}

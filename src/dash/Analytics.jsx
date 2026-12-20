@@ -2,11 +2,12 @@ import { useMemo, useState } from 'react';
 import { useStore, meanOf, subjectMean, collectionRate, paidOf } from '../lib/store.jsx';
 import { CLASSES, TERMS, classById, money, gradeOf } from '../lib/seed.js';
 import { PageHead, StatCard, BarChart, TrendLine, Donut, GradeBadge } from './ui.jsx';
+import { activeTerm } from '../lib/rules.js';
 
 export default function Analytics() {
   const { data } = useStore();
   const [cls, setCls] = useState('g7');
-  const [term, setTerm] = useState('Term 2');
+  const [term, setTerm] = useState(activeTerm(data.school.term));
 
   const classMeans = CLASSES.map((c) => {
     const rows = data.learners.filter((l) => l.cls === c.id);
@@ -177,12 +178,12 @@ export default function Analytics() {
                 const paid = invs.reduce((s, i) => s + paidOf(i), 0);
                 return (
                   <tr key={c.id}>
-                    <td><b>{c.name}</b></td>
-                    <td><span className="badge plain">{c.curriculum}</span></td>
-                    <td>{rows.length}</td>
-                    <td>{m ?? '–'}</td>
-                    <td>{m === null ? '–' : <GradeBadge grade={gradeOf(c.curriculum, m)} />}</td>
-                    <td>
+                    <td data-label="Class"><b>{c.name}</b></td>
+                    <td data-label="Curriculum"><span className="badge plain">{c.curriculum}</span></td>
+                    <td data-label="Learners">{rows.length}</td>
+                    <td data-label="Mean">{m ?? '–'}</td>
+                    <td data-label="Grade">{m === null ? '–' : <GradeBadge grade={gradeOf(c.curriculum, m)} />}</td>
+                    <td data-label="Fees collected">
                       <span className="row" style={{ gap: '0.5rem' }}>
                         <span className="prog" style={{ width: 70 }}>
                           <i style={{ width: `${invoiced ? Math.round((paid / invoiced) * 100) : 0}%` }} />

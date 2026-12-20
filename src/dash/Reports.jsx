@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore, meanOf, marksFor, invoiceFor, balanceOf, paidOf } from '../lib/store.jsx';
 import { CLASSES, TERMS, classById, money, gradeOf, CBE_LABEL } from '../lib/seed.js';
 import { PageHead, GradeBadge } from './ui.jsx';
+import { activeTerm } from '../lib/rules.js';
 
 export default function Reports() {
   const { data, session } = useStore();
@@ -10,7 +11,7 @@ export default function Reports() {
 
   const first = data.learners.find((l) => l.id === session?.learnerId) || data.learners[0];
   const [cls, setCls] = useState(first?.cls || 'g7');
-  const [term, setTerm] = useState('Term 2');
+  const [term, setTerm] = useState(activeTerm(data.school.term));
   const [learnerId, setLearnerId] = useState(first?.id);
   const [bulk, setBulk] = useState(false);
 
@@ -36,7 +37,7 @@ export default function Reports() {
         <PageHead
           eyebrow="Report card"
           title={`${first.name} · ${classById(first.cls).name}`}
-          sub="Term 2, 2026. Marks and grades are read-only. Use Print to save a copy as a PDF."
+          sub={`${data.school.term}. Marks and grades are read-only. Use Print to save a copy as a PDF.`}
           actions={<button className="btn btn-ink btn-sm" onClick={() => window.print()}>Print / save PDF</button>}
         />
         <ReportSheet learner={first} term={term} position={null} outOf={null} />

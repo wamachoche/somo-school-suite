@@ -1,0 +1,147 @@
+/* Accessibility, loading and small utility pieces added by the audit. */
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Keyboard users see where they are. */
+:focus-visible {
+  outline: 3px solid var(--coral);
+  outline-offset: 2px;
+}
+
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: -60px;
+  z-index: 100;
+  background: var(--ink);
+  color: var(--paper);
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius);
+  font-weight: 600;
+  transition: top 0.15s ease;
+}
+
+.skip-link:focus {
+  top: 0.75rem;
+}
+
+/* Loading skeleton */
+.skeleton {
+  display: grid;
+  gap: 0.8rem;
+  padding: 1rem 0;
+}
+
+.sk-line {
+  height: 16px;
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--paper-2), var(--white), var(--paper-2));
+  background-size: 200% 100%;
+  animation: sk 1.2s ease-in-out infinite;
+  max-width: 520px;
+}
+
+.sk-line.lg {
+  height: 34px;
+  max-width: 320px;
+  margin-bottom: 1rem;
+}
+
+.sk-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 0.6rem;
+}
+
+.sk-box {
+  height: 96px;
+  border: 2px solid var(--ink);
+  border-radius: var(--radius);
+  background: linear-gradient(90deg, var(--paper-2), var(--white), var(--paper-2));
+  background-size: 200% 100%;
+  animation: sk 1.2s ease-in-out infinite;
+}
+
+@keyframes sk {
+  from { background-position: 0% 0; }
+  to { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-line,
+  .sk-box {
+    animation: none;
+  }
+}
+
+@media (max-width: 620px) {
+  .sk-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Form errors read as text, not only as a colour. */
+.form-error {
+  border: 2px solid var(--coral-dark);
+  border-left-width: 6px;
+  background: rgba(228, 87, 46, 0.08);
+  color: var(--coral-dark);
+  padding: 0.55rem 0.75rem;
+  font-size: 0.86rem;
+  border-radius: var(--radius);
+  margin-bottom: 0.9rem;
+}
+
+.form-error::before {
+  content: '! ';
+  font-weight: 700;
+}
+
+/* Table pager */
+.pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+  padding: 0.9rem 1rem;
+  border-top: 2px solid var(--ink);
+  flex-wrap: wrap;
+}
+
+.pager .pager-btns {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.pager span {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+/* Demo notice used where a real server is missing. */
+.demo-banner {
+  border: 2px dashed var(--ink);
+  background: var(--white);
+  padding: 0.7rem 0.9rem;
+  font-size: 0.82rem;
+  color: var(--ink-2);
+  border-radius: var(--radius);
+  margin-bottom: 1rem;
+}
+
+.demo-banner b {
+  color: var(--ink);
+}

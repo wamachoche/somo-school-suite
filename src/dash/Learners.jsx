@@ -3,10 +3,18 @@ import { Link } from 'react-router-dom';
 import { useStore, meanOf, marksFor, invoiceFor, balanceOf } from '../lib/store.jsx';
 import { CLASSES, TERMS, classById, gradeOf, money, cbeGrade } from '../lib/seed.js';
 import { PageHead, GradeBadge, Modal, Avatar, Empty } from './ui.jsx';
+import { activeTerm, paginate } from '../lib/rules.js';
 
-const TERM = 'Term 2';
+const PAGE_SIZE = 10;
 
 const blank = { name: '', cls: 'g7', gender: 'F', guardian: '', phone: '' };
+
+// Stop a spreadsheet from running a name that starts with = + - or @.
+const csvCell = (value) => {
+  const text = String(value ?? '');
+  const safe = /^[=+\-@]/.test(text) ? `'${text}` : text;
+  return `"${safe.replace(/"/g, '""')}"`;
+};
 
 export default function Learners() {
   const { data, session, addLearner, updateLearner, deleteLearner } = useStore();
@@ -15,7 +23,10 @@ export default function Learners() {
   const [cls, setCls] = useState('all');
   const [modal, setModal] = useState(null); // {type:'add'|'edit'|'view', learner?}
   const [form, setForm] = useState(blank);
+  const [formError, setFormError] = useState('');
+  const [page, setPage] = useState(1);
   const [toast, setToast] = useState('');
+  const term = activeTerm(data.school.term);
 
   const say = (msg) => {
     setToast(msg);
@@ -40,12 +51,16 @@ export default function Learners() {
     return [...rows].sort((a, b) => a.name.localeCompare(b.name));
   }, [data.learners, q, cls, role, session]);
 
+  const paged = paginate(learners, page, PAGE_SIZE);
+
   const openAdd = () => {
     setForm(blank);
+    setFormError('');
     setModal({ type: 'add' });
   };
 
   const openEdit = (learner) => {
+    setFormError('');
     setForm({
       name: learner.name,
       cls: learner.cls,
@@ -56,22 +71,33 @@ export default function Learners() {
     setModal({ type: 'edit', learner });
   };
 
-  const save = (e) => {
+  const save = async (e) => {
     e.preventDefault();
-    if (!form.name.trim()) return;
+    if (!form.name.trim()) {
+      setFormError('Enter the learner name.');
+      return;
+    }
+    if (form.phone.trim() && !/^[0-9+\s-]{7,20}$/.test(form.phone.trim())) {
+      setFormError('Enter the guardian phone as digits, for example 0712 345 678.');
+      return;
+    }
+    setFormError('');
     if (modal.type === 'add') {
-      addLearner({ ...form, name: form.name.trim() });
+      const error = await addLearner({ ...form, name: form.name.trim() });
+      if (error) { setFormError(error); return; }
       say('Learner added. Blank marks are ready in Academics.');
     } else {
-      updateLearner(modal.learner.id, { ...form, name: form.name.trim() });
+      const error = await updateLearner(modal.learner.id, { ...form, name: form.name.trim() });
+      if (error) { setFormError(error); return; }
       say('Learner record updated.');
     }
     setModal(null);
   };
 
-  const remove = (learner) => {
+  const remove = async (learner) => {
     if (window.confirm(`Remove ${learner.name} from the learner list? This also removes the fee invoice.`)) {
-      deleteLearner(learner.id);
+      const error = await deleteLearner(learner.id);
+      if (error) { say(error); return; }
       setModal(null);
       say(`${learner.name} removed.`);
     }
@@ -80,7 +106,11 @@ export default function Learners() {
   const exportCsv = () => {
     const header = 'Admission,Name,Class,Gender,Guardian,Phone,Mean\n';
     const body = learners
-      .map((l) => [l.adm, l.name, classById(l.cls).name, l.gender, l.guardian, l.phone, meanOf(data, l, TERM) ?? ''].join(','))
+      .map((l) =>
+        [l.adm, l.name, classById(l.cls).name, l.gender, l.guardian, l.phone, meanOf(data, l, term) ?? '']
+          .map(csvCell)
+          .join(',')
+      )
       .join('\n');
     const blob = new Blob([header + body], { type: 'text/csv' });
     const url = URL.createObjectURL(blob);
@@ -115,9 +145,20 @@ export default function Learners() {
               className="input search"
               placeholder="Search name, admission no. or guardian"
               value={q}
-              onChange={(e) => setQ(e.target.value)}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Search learners"
             />
-            <select value={cls} onChange={(e) => setCls(e.target.value)}>
+            <select
+              value={cls}
+              onChange={(e) => {
+                setCls(e.target.value);
+                setPage(1);
+              }}
+              aria-label="Filter by class"
+            >
               <option value="all">All classes</option>
               {CLASSES.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
@@ -142,14 +183,14 @@ export default function Learners() {
                 </tr>
               </thead>
               <tbody>
-                {learners.map((l) => {
+                {paged.rows.map((l) => {
                   const c = classById(l.cls);
-                  const m = meanOf(data, l, TERM);
+                  const m = meanOf(data, l, term);
                   const inv = invoiceFor(data, l.id);
                   const bal = balanceOf(inv);
                   return (
                     <tr key={l.id}>
-                      <td>
+                      <td data-label="Learner">
                         <span className="person">
                           <Avatar name={l.name} small />
                           <span>
@@ -160,15 +201,15 @@ export default function Learners() {
                           </span>
                         </span>
                       </td>
-                      <td className="mono">{l.adm}</td>
-                      <td>
+                      <td className="mono" data-label="Admission">{l.adm}</td>
+                      <td data-label="Class">
                         <span className="badge plain">{c.name}</span>
                       </td>
-                      <td>
+                      <td data-label="Guardian">
                         {l.guardian}
                         <span className="mono" style={{ display: 'block' }}>{l.phone}</span>
                       </td>
-                      <td>
+                      <td data-label="Mean (T2)">
                         {m === null ? (
                           <span className="mono">no marks</span>
                         ) : (
@@ -178,7 +219,7 @@ export default function Learners() {
                           </span>
                         )}
                       </td>
-                      <td>
+                      <td data-label="Fee balance">
                         {!inv ? (
                           <span className="badge plain">No invoice</span>
                         ) : bal > 0 ? (
@@ -187,7 +228,7 @@ export default function Learners() {
                           <span className="badge good">Cleared</span>
                         )}
                       </td>
-                      <td>
+                      <td data-label="Actions">
                         <div className="actions">
                           <button className="btn btn-sm" onClick={() => setModal({ type: 'view', learner: l })}>
                             View
@@ -206,6 +247,29 @@ export default function Learners() {
             <Empty>No learner matches that search.</Empty>
           )}
         </div>
+        {paged.pages > 1 && (
+          <div className="pager">
+            <span>
+              Page {paged.page} of {paged.pages} · {paged.total} learners
+            </span>
+            <div className="pager-btns">
+              <button
+                className="btn btn-sm"
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={paged.page === 1}
+              >
+                ← Previous
+              </button>
+              <button
+                className="btn btn-sm"
+                onClick={() => setPage((p) => Math.min(paged.pages, p + 1))}
+                disabled={paged.page === paged.pages}
+              >
+                Next →
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       {role === 'admin' && (
@@ -226,7 +290,12 @@ export default function Learners() {
             </>
           }
         >
-          <form id="learner-form" onSubmit={save}>
+          <form id="learner-form" onSubmit={save} noValidate>
+            {formError && (
+              <div className="form-error" role="alert">
+                {formError}
+              </div>
+            )}
             <div className="field">
               <label htmlFor="lname">Full name</label>
               <input id="lname" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Zawadi Achieng" autoFocus />
@@ -271,7 +340,12 @@ export default function Learners() {
             </>
           }
         >
-          <form id="learner-form-edit" onSubmit={save}>
+          <form id="learner-form-edit" onSubmit={save} noValidate>
+            {formError && (
+              <div className="form-error" role="alert">
+                {formError}
+              </div>
+            )}
             <div className="field">
               <label htmlFor="ename">Full name</label>
               <input id="ename" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
@@ -317,6 +391,7 @@ export default function Learners() {
 
 function LearnerView({ learner, onClose }) {
   const { data } = useStore();
+  const TERM = activeTerm(data.school.term);
   const cls = classById(learner.cls);
   const marks = marksFor(data, learner, TERM);
   const inv = invoiceFor(data, learner.id);
@@ -355,11 +430,11 @@ function LearnerView({ learner, onClose }) {
             <tbody>
               {marks.map((m) => (
                 <tr key={m.subject}>
-                  <td>{m.subject}</td>
+                  <td data-label="Learning area">{m.subject}</td>
                   {TERMS.map((t) => (
-                    <td key={t} className="mono">{data.assessments[`${learner.id}|${m.subject}`]?.[t] ?? '–'}</td>
+                    <td key={t} className="mono" data-label={t}>{data.assessments[`${learner.id}|${m.subject}`]?.[t] ?? '–'}</td>
                   ))}
-                  <td><GradeBadge grade={m.grade} /></td>
+                  <td data-label="Grade"><GradeBadge grade={m.grade} /></td>
                 </tr>
               ))}
             </tbody>

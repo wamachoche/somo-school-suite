@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store.jsx';
+import { apiRequest } from '../lib/api.js';
 
 const ROLES = [
   { id: 'admin', name: 'School admin', note: 'Full workspace' },
@@ -8,6 +9,22 @@ const ROLES = [
   { id: 'student', name: 'Learner', note: 'Own results' },
   { id: 'parent', name: 'Parent', note: 'One learner' },
 ];
+
+// A readable school code from the school name. No server is involved.
+function schoolCode(name) {
+  const initials =
+    name
+      .replace(/[^A-Za-z ]/g, '')
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((word) => word[0])
+      .join('')
+      .toUpperCase()
+      .slice(0, 3) || 'SCH';
+  let hash = 0;
+  for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) % 10000;
+  return `${initials}-${String(hash).padStart(4, '0')}`;
+}
 
 export default function Auth({ mode }) {
   const { data, signIn, updateSchool } = useStore();
@@ -17,12 +34,15 @@ export default function Auth({ mode }) {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [county, setCounty] = useState('Nairobi');
   const [error, setError] = useState('');
 
   const isRegister = mode === 'register';
   const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-  const submit = (e) => {
+  const [busy, setBusy] = useState(false);
+
+  const submit = async (e) => {
     e.preventDefault();
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail) {
@@ -41,18 +61,32 @@ export default function Auth({ mode }) {
       setError('Enter the school name.');
       return;
     }
-    if (!isRegister && (role === 'student' || role === 'parent') && !learnerId) {
-      setError('Choose a learner to continue.');
+    if (isRegister && !county.trim()) {
+      setError('Enter the county.');
       return;
     }
-    if (isRegister) updateSchool({ name: name.trim(), code: 'NEW-SCHOOL' });
-    signIn({
-      role: isRegister ? 'admin' : role,
-      email: cleanEmail,
-      name: isRegister ? 'New admin' : cleanEmail.split('@')[0],
-      learnerId: role === 'student' || role === 'parent' ? learnerId : null,
-    });
-    navigate('/app');
+    setError('');
+    setBusy(true);
+    try {
+      if (isRegister) {
+        const res = await apiRequest('/api/auth/register', {
+          method: 'POST',
+          body: { schoolName: name.trim(), county: county.trim(), email: cleanEmail, password },
+        });
+        signIn(res.user);
+      } else {
+        const res = await apiRequest('/api/auth/login', {
+          method: 'POST',
+          body: { email: cleanEmail, password },
+        });
+        signIn(res.user);
+      }
+      navigate('/app');
+    } catch (err) {
+      setError(err?.message || 'Sign in failed. Try again.');
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -103,9 +137,21 @@ export default function Auth({ mode }) {
               : 'Sign in to the demo workspace for Mwangaza School.'}
           </p>
 
-          {error && <div className="notice">{error}</div>}
+          {error && (
+            <div className="form-error" role="alert">
+              {error}
+            </div>
+          )}
 
-          <form onSubmit={submit}>
+          {isRegister && (
+            <div className="demo-banner">
+              <b>Demo only:</b> there is no server, so registering renames the
+              workspace in this browser. It does not create a separate school
+              account.
+            </div>
+          )}
+
+          <form onSubmit={submit} noValidate>
             {isRegister ? (
               <>
                 <div className="field">
@@ -117,20 +163,14 @@ export default function Auth({ mode }) {
                     placeholder="e.g. Baraka Junior School"
                   />
                 </div>
-                <div className="form-grid">
-                  <div className="field">
-                    <label htmlFor="county">County</label>
-                    <input id="county" placeholder="Nairobi" />
-                  </div>
-                  <div className="field">
-                    <label htmlFor="size">Learners</label>
-                    <select id="size" defaultValue="200-500">
-                      <option>Under 200</option>
-                      <option value="200-500">200 – 500</option>
-                      <option>500 – 1000</option>
-                      <option>Over 1000</option>
-                    </select>
-                  </div>
+                <div className="field">
+                  <label htmlFor="county">County</label>
+                  <input
+                    id="county"
+                    value={county}
+                    onChange={(e) => setCounty(e.target.value)}
+                    placeholder="Nairobi"
+                  />
                 </div>
               </>
             ) : (
@@ -188,20 +228,25 @@ export default function Auth({ mode }) {
                 placeholder="At least 8 characters"
                 autoComplete={isRegister ? 'new-password' : 'current-password'}
                 minLength={8}
+                aria-describedby="password-help"
                 required
               />
+              <span id="password-help" style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>
+                Use 8 characters or more.
+              </span>
             </div>
 
-            <button className="btn btn-ink btn-block" type="submit" style={{ marginTop: '0.4rem' }}>
-              {isRegister ? 'Create workspace →' : 'Enter the workspace →'}
+            <button className="btn btn-ink btn-block" type="submit" style={{ marginTop: '0.4rem' }} disabled={busy}>
+              {busy ? 'Working…' : isRegister ? 'Create workspace →' : 'Enter the workspace →'}
             </button>
           </form>
 
           <div className="demo-note">
             <b>Demo:</b> use any email and a password of 8 or more characters.
             The workspace already has {data.learners.length} learners, marks,
-            fees and announcements to try. This demo has no server. All data
-            stays in this browser only.
+            fees and announcements to try. This demo has no server and no real
+            accounts. There is no password check, no password reset and no
+            email. All data stays in this browser only.
           </div>
 
           <p className="auth-foot">
