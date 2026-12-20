@@ -4,7 +4,7 @@ A school management site for Kenyan schools. It covers CBE and 8-4-4 classes:
 learners, learning areas, marks, report cards, fees, timetables, analytics,
 teachers and announcements.
 
-**Live site:** https://somo-school-suite-ov294x.freebuff.site
+**Live site:** not hosted (see Deploy below).
 
 ## Try the demo
 
@@ -90,7 +90,15 @@ backups. The current site cannot provide those.
 
 ## Deploy
 
-The site is live on Freebuff Sites, and `deploy/` holds the worker and manifest.
+The site is a static Vite build (`npm run build`, output `dist`). Host it on any
+static host. The backend is a Node service (see docs/HOSTING.md).
+
+Options:
+- Frontend: Vercel, Netlify, Cloudflare Pages, or GitHub Pages.
+- Backend: Render, Railway, Fly.io, or a VPS with Docker (Dockerfile included).
+- Database: Neon (already migrated) or any Postgres.
 
 For Vercel: import the repo, keep the Vite preset (`npm run build`, output
 `dist`). `vercel.json` adds the SPA rewrite and the same security headers.
+
+Set `VITE_API_URL` to your API origin when you build the site.

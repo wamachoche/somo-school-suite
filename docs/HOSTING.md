@@ -36,9 +36,9 @@ Set `VITE_API_URL` to the API origin when you build the site, for example:
 VITE_API_URL=https://somo-api.onrender.com npm run build
 ```
 
-The built site then calls that origin with credentials. The site CSP in `deploy/worker.js` allows `https:` in `connect-src`, so cross-origin calls work.
+The built site then calls that origin with credentials. Your static host must allow `https:` in `connect-src` (the site CSP) so cross-origin calls work.
 
-Redeploy the site after changing `VITE_API_URL` or the CSP.
+Redeploy the site after changing `VITE_API_URL`.
 
 ## 3. Neon
 
