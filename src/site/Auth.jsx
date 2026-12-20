@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store.jsx';
-import { apiRequest } from '../lib/api.js';
+import { apiRequest, setCsrfToken } from '../lib/api.js';
 
 const ROLES = [
   { id: 'admin', name: 'School admin', note: 'Full workspace' },
@@ -73,12 +73,14 @@ export default function Auth({ mode }) {
           method: 'POST',
           body: { schoolName: name.trim(), county: county.trim(), email: cleanEmail, password },
         });
+        setCsrfToken(res.csrf);
         signIn(res.user);
       } else {
         const res = await apiRequest('/api/auth/login', {
           method: 'POST',
           body: { email: cleanEmail, password },
         });
+        setCsrfToken(res.csrf);
         signIn(res.user);
       }
       navigate('/app');

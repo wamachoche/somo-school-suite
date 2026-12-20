@@ -2,11 +2,18 @@
 // the somo_csrf cookie and sent as x-csrf-token on every write.
 const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 
+let storedCsrf = '';
+
+export function setCsrfToken(token) {
+  storedCsrf = token ? String(token) : '';
+}
+
 export function apiUrl(path) {
   return API_BASE + (path.startsWith('/') ? path : '/' + path);
 }
 
 function csrfToken() {
+  if (storedCsrf) return storedCsrf;
   const match = document.cookie.match(/(?:^|; )somo_csrf=([^;]*)/);
   return match ? decodeURIComponent(match[1]) : '';
 }

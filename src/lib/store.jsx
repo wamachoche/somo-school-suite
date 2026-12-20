@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { seedData, subjectsFor, classById, gradeOf, TERMS, CLASSES } from './seed.js';
 import { nextAdmissionNumber, validateMark, validatePayment } from './rules.js';
-import { apiRequest } from './api.js';
+import { apiRequest, setCsrfToken } from './api.js';
 
 const StoreCtx = createContext(null);
 
@@ -24,6 +24,7 @@ export function StoreProvider({ children }) {
         const me = await apiRequest('/api/auth/me');
         if (cancelled) return;
         setSession(me.user);
+        setCsrfToken(me.csrf);
       } catch {
         // Not signed in. Keep demo data.
       } finally {
@@ -190,6 +191,7 @@ export function StoreProvider({ children }) {
           /* ignore */
         }
         setSession(null);
+        setCsrfToken('');
         setData(seedData());
       },
       updateSchool: async (school) => {

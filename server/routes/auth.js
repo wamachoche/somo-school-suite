@@ -14,6 +14,7 @@ import {
 } from '../auth.js';
 import { tx } from '../db.js';
 import { seedSchool } from '../seed.js';
+import { csrfCookieName } from '../auth.js';
 import { audit } from '../audit.js';
 import { makeSchoolCode } from '../../src/lib/rules.js';
 import { requiredText, text } from '../util.js';
@@ -101,7 +102,7 @@ export async function publicRoutes(app) {
     });
     const csrf = randomBytes(32).toString('hex');
     setAuthCookies(reply, token, csrf);
-    return { user: publicUser(created.user), school: publicSchool(created.school) };
+    return { user: publicUser(created.user), school: publicSchool(created.school), csrf };
   });
 
   app.post('/api/auth/login', limited, async (request, reply) => {
@@ -154,7 +155,7 @@ export async function publicRoutes(app) {
     });
 
     const school = await db.query('select * from schools where id = $1', [user.school_id]);
-    return { user: publicUser(user), school: publicSchool(school.rows[0]) };
+    return { user: publicUser(user), school: publicSchool(school.rows[0]), csrf };
   });
 }
 
@@ -178,6 +179,6 @@ export async function sessionRoutes(app) {
 
   app.get('/api/auth/me', async (request) => {
     const school = await db.query('select * from schools where id = $1', [request.user.schoolId]);
-    return { user: request.user, school: publicSchool(school.rows[0]) };
+    return { user: request.user, school: publicSchool(school.rows[0]), csrf: request.cookies?.[csrfCookieName] || '' };
   });
 }
