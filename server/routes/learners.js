@@ -160,6 +160,77 @@ export default async function learnerRoutes(app) {
     };
   });
 
+  // Bulk import learners. Body: { learners: [...] } or { csv: '...' }.
+  app.post('/api/learners/bulk', async (request) => {
+    assertLearnerCreate(request.user, request.user.schoolId);
+    const body = request.body || {};
+    let items = Array.isArray(body.learners) ? body.learners : [];
+    if (body.csv) {
+      items = parseCsv(body.csv);
+    }
+    if (!items.length) bad('No learners to import.');
+    if (items.length > 500) bad('Import at most 500 learners at a time.');
+
+    const classes = await db.query('select id, name from classes where school_id = $1', [request.user.schoolId]);
+    const byName = new Map(classes.rows.map((c) => [String(c.name).toLowerCase(), c.id]));
+    const byId = new Map(classes.rows.map((c) => [String(c.id), c.id]));
+
+    const created = await tx(db, async (client) => {
+      await client.query('select id from schools where id = $1 for update', [request.user.schoolId]);
+      const existing = await client.query('select adm from learners where school_id = $1', [request.user.schoolId]);
+      const adms = existing.rows.map((r) => ({ adm: r.adm }));
+      const year2 = Number(String(schoolYear()).slice(2));
+      const term = await currentTerm(client, request.user.schoolId);
+      const results = [];
+      for (const it of items) {
+        const name = String(it.name || '').trim();
+        if (!name) continue;
+        const classId = byId.get(String(it.classId || '')) || byName.get(String(it.className || it.class || '').toLowerCase());
+        if (!classId) { results.push({ name, error: 'Unknown class' }); continue; }
+        const clsRow = classes.rows.find((c) => c.id === classId);
+        // need curriculum; fetch
+        const clsFull = await client.query('select curriculum from classes where id = $1', [classId]);
+        const curriculum = clsFull.rows[0]?.curriculum || 'CBE';
+        const gender = ['F', 'M'].includes(it.gender) ? it.gender : 'F';
+        const guardian = String(it.guardian || '').trim();
+        const phone = String(it.phone || '').trim();
+        const joined = it.joined ? Number(it.joined) : schoolYear();
+        const adm = nextAdmissionNumber(adms, year2);
+        adms.push({ adm });
+        const inserted = await client.query(
+          `insert into learners (school_id, adm, name, class_id, gender, guardian_name, guardian_phone, joined)
+           values ($1, $2, $3, $4, $5, $6, $7, $8) returning *`,
+          [request.user.schoolId, adm, name, classId, gender, guardian, phone, joined]
+        );
+        const learner = inserted.rows[0];
+        const total = curriculum === 'CBE' ? 22500 : 28500;
+        const invoice = await client.query(
+          `insert into invoices (school_id, learner_id, term_id, total) values ($1, $2, $3, $4) returning id`,
+          [request.user.schoolId, learner.id, term.id, total]
+        );
+        await client.query(
+          `insert into invoice_items (invoice_id, description, amount) values ($1, 'Tuition', $2), ($1, 'Activity & lunch', $3)`,
+          [invoice.rows[0].id, total - 4500, 4500]
+        );
+        await audit(client, {
+          schoolId: request.user.schoolId,
+          actorId: request.user.id,
+          action: 'learner.create',
+          table: 'learners',
+          rowId: learner.id,
+          after: { adm, name, classId, gender, joined },
+          ip: request.ip,
+        });
+        results.push({ adm, name, classId, ok: true });
+      }
+      return results;
+    });
+
+    const ok = created.filter((r) => r.ok).length;
+    const errors = created.filter((r) => r.error);
+    return { created: ok, errors, total: items.length };
+  });
+
   app.patch('/api/learners/:id', async (request) => {
     const before = await loadLearner(db, request.user.schoolId, request.params.id);
     assertLearnerWrite(request.user, before);
@@ -228,4 +299,50 @@ export default async function learnerRoutes(app) {
     });
     return { ok: true, id: learner.id };
   });
+}
+
+function parseCsv(text) {
+  const lines = String(text || '').split(/\r?\n/).filter((l) => l.trim());
+  if (!lines.length) return [];
+  const header = lines[0].split(',').map((h) => h.trim().toLowerCase().replace(/^"|"$/g, ''));
+  const idx = (name) => header.findIndex((h) => h === name || h.includes(name));
+  const nameI = idx('name');
+  const classI = idx('class');
+  const genderI = idx('gender');
+  const guardianI = idx('guardian');
+  const phoneI = idx('phone');
+  const joinedI = idx('joined');
+  const out = [];
+  for (let i = 1; i < lines.length; i++) {
+    const cols = splitCsvLine(lines[i]);
+    out.push({
+      name: nameI >= 0 ? cols[nameI] : '',
+      className: classI >= 0 ? cols[classI] : '',
+      gender: genderI >= 0 ? cols[genderI] : '',
+      guardian: guardianI >= 0 ? cols[guardianI] : '',
+      phone: phoneI >= 0 ? cols[phoneI] : '',
+      joined: joinedI >= 0 ? cols[joinedI] : '',
+    });
+  }
+  return out;
+}
+
+function splitCsvLine(line) {
+  const out = [];
+  let cur = '';
+  let inQ = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQ) {
+      if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') inQ = false;
+      else cur += ch;
+    } else {
+      if (ch === '"') inQ = true;
+      else if (ch === ',') { out.push(cur.trim()); cur = ''; }
+      else cur += ch;
+    }
+  }
+  out.push(cur.trim());
+  return out;
 }

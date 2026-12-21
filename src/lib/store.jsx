@@ -384,6 +384,18 @@ export function StoreProvider({ children }) {
           return e.message || 'Could not add learner.';
         }
       },
+      importLearners: async (csv) => {
+        if (session?.demo) {
+          return { created: 0, errors: [{ error: 'Demo mode does not import.' }] };
+        }
+        try {
+          const res = await apiRequest('/api/learners/bulk', { method: 'POST', body: { csv } });
+          if (session) await loadAll(session);
+          return res;
+        } catch (e) {
+          return { created: 0, errors: [{ error: e.message || 'Import failed.' }] };
+        }
+      },
       updateLearner: async (id, changes) => {
         if (session?.demo) {
           patch((d) => ({

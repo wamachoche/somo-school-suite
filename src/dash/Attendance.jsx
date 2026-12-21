@@ -93,6 +93,16 @@ export default function Attendance() {
     setRegister((r) => r.map((x) => ({ ...x, status })));
   };
 
+  const sendAlerts = async () => {
+    if (isDemo) { say('Demo mode: no emails sent.'); return; }
+    try {
+      const res = await apiRequest('/api/attendance/alerts', { method: 'POST', body: { date, classId: cls } });
+      say(`Sent ${res.sent} of ${res.absent} absence notices.`);
+    } catch (e) {
+      say(e.message || 'Could not send alerts.');
+    }
+  };
+
   const counts = useMemo(() => {
     const c = { present: 0, absent: 0, late: 0, excused: 0, unmarked: 0 };
     for (const r of register) {
@@ -116,6 +126,7 @@ export default function Attendance() {
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} aria-label="Date" />
             <button className="btn btn-sm" onClick={() => markAll('present')}>All present</button>
             <button className="btn btn-ink btn-sm" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save register'}</button>
+            {!isDemo && <button className="btn btn-sm" onClick={sendAlerts}>Email absent parents</button>}
           </div>
           <span className="label plain">
             P {counts.present} · A {counts.absent} · L {counts.late} · E {counts.excused} · unmarked {counts.unmarked}

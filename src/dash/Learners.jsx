@@ -17,7 +17,7 @@ const csvCell = (value) => {
 };
 
 export default function Learners() {
-  const { data, session, addLearner, updateLearner, deleteLearner } = useStore();
+  const { data, session, addLearner, importLearners, updateLearner, deleteLearner } = useStore();
   const role = session?.role || 'admin';
   const [q, setQ] = useState('');
   const [cls, setCls] = useState('all');
@@ -26,6 +26,7 @@ export default function Learners() {
   const [formError, setFormError] = useState('');
   const [page, setPage] = useState(1);
   const [toast, setToast] = useState('');
+  const [importing, setImporting] = useState(false);
   const term = activeTerm(data.school.term);
 
   const say = (msg) => {
@@ -132,6 +133,20 @@ export default function Learners() {
           role === 'admin' ? (
             <>
               <button className="btn btn-sm" onClick={exportCsv}>Export CSV</button>
+              <label className="btn btn-sm" style={{ cursor: 'pointer' }}>
+                {importing ? 'Importing…' : 'Import CSV'}
+                <input type="file" accept=".csv,text/csv" style={{ display: 'none' }}
+                  onChange={async (e) => {
+                    const file = e.target.files?.[0];
+                    if (!file) return;
+                    setImporting(true);
+                    const text = await file.text();
+                    const res = await importLearners(text);
+                    setImporting(false);
+                    e.target.value = '';
+                    say(`Imported ${res.created} of ${res.total || 0} learners.`);
+                  }} disabled={importing} />
+              </label>
               <button className="btn btn-ink btn-sm" onClick={openAdd}>+ Add learner</button>
             </>
           ) : null

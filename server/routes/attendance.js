@@ -4,6 +4,7 @@ import { audit } from '../audit.js';
 import { isUuid } from '../rows.js';
 import { optionalDate, text } from '../util.js';
 import { canManage } from '../../src/lib/rules.js';
+import { isEmailConfigured, sendEmail } from '../email.js';
 
 const STATUSES = ['present', 'absent', 'late', 'excused'];
 
@@ -207,5 +208,44 @@ export default async function attendanceRoutes(app) {
     });
 
     return { ok: true };
+  });
+
+  // Send an email to parents of learners marked absent on a date.
+  app.post('/api/attendance/alerts', async (request) => {
+    assertArea(request.user, 'attendance');
+    const body = request.body || {};
+    const onDate = optionalDate(body.date, 'date') || new Date().toISOString().slice(0, 10);
+    const classId = body.classId;
+
+    const where = ['sa.school_id = $1', 'sa.on_date = $2', "sa.status = 'absent'"];
+    const params = [request.user.schoolId, onDate];
+    if (classId && isUuid(classId)) {
+      params.push(classId);
+      where.push('l.class_id = $' + params.length);
+    }
+    const rows = await db.query(
+      `select distinct u.email, l.name as learner_name
+         from student_attendance sa
+         join learners l on l.id = sa.learner_id
+         left join guardian_learners gl on gl.learner_id = l.id
+         left join guardians g on g.id = gl.guardian_id
+         left join users u on u.id = g.user_id
+        where ${where.join(' and ')} and u.email is not null`,
+      params
+    );
+
+    let sent = 0;
+    if (isEmailConfigured()) {
+      for (const r of rows.rows) {
+        const res = await sendEmail({
+          to: r.email,
+          subject: `Absence notice: ${r.learner_name}`,
+          html: `<p>${r.learner_name} was marked absent on ${onDate}.</p><p>If this is a mistake, contact the school office.</p>`,
+          text: `${r.learner_name} was marked absent on ${onDate}.`,
+        });
+        if (!res.error) sent += 1;
+      }
+    }
+    return { ok: true, absent: rows.rows.length, sent, emailConfigured: isEmailConfigured() };
   });
 }
