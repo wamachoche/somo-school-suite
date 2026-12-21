@@ -1,7 +1,7 @@
 // Marks. A teacher may write only a class and subject pair in their own scope.
 import { assertArea, assertLearnerRead, assertMarkWrite } from '../access.js';
 import { validateMark } from '../../src/lib/rules.js';
-import { bad, notFound } from '../errors.js';
+import { AppError, bad, notFound } from '../errors.js';
 import { audit } from '../audit.js';
 import { isUuid, loadLearner } from '../rows.js';
 import { text } from '../util.js';
@@ -82,10 +82,10 @@ export default async function markRoutes(app) {
     }
 
     const saved = await db.query(
-      `insert into assessments (school_id, learner_id, subject_id, term_id, pct)
-       values ($1, $2, $3, $4, $5)
+      `insert into assessments (school_id, learner_id, subject_id, term_id, pct, status)
+       values ($1, $2, $3, $4, $5, 'submitted')
        on conflict (learner_id, subject_id, term_id)
-       do update set pct = excluded.pct, updated_at = now()
+       do update set pct = excluded.pct, status = 'submitted', updated_at = now()
        returning id, pct`,
       [request.user.schoolId, learner.id, body.subjectId, body.termId, checked.value]
     );
@@ -148,4 +148,71 @@ export default async function markRoutes(app) {
       })),
     };
   });
+
+  // Bulk marks upload: { termId, subjectId, classId, marks: [{learnerId, pct}] }.
+  app.post('/api/marks/bulk', async (request) => {
+    assertArea(request.user, 'academics');
+    const body = request.body || {};
+    if (!isUuid(body.termId) || !isUuid(body.subjectId)) bad('Choose a term and a learning area.');
+    const term = await db.query('select id from terms where id = $1 and school_id = $2', [body.termId, request.user.schoolId]);
+    if (!term.rowCount) notFound('That term is not in your school.');
+    const subject = await db.query('select id, name, class_id from subjects where id = $1 and school_id = $2', [body.subjectId, request.user.schoolId]);
+    if (!subject.rowCount) notFound('That learning area is not in your school.');
+    const marks = Array.isArray(body.marks) ? body.marks : [];
+    if (!marks.length) bad('Add at least one mark.');
+    if (marks.length > 500) bad('Too many marks at once.');
+
+    let saved = 0;
+    for (const m of marks) {
+      if (!isUuid(m?.learnerId)) continue;
+      const checked = validateMark(m.pct);
+      if (!checked.ok) continue;
+      const learner = await db.query('select id, class_id from learners where id = $1 and school_id = $2 and deleted_at is null', [m.learnerId, request.user.schoolId]);
+      if (!learner.rowCount) continue;
+      if (learner.rows[0].class_id !== subject.rows[0].class_id) continue;
+      // scope check for teachers
+      if (request.user.role === 'teacher') {
+        const allowed = (request.links.marks || []).some((x) => x.classId === learner.rows[0].class_id && (x.subject === '*' || x.subject === subject.rows[0].name));
+        if (!allowed) continue;
+      }
+      await db.query(
+        `insert into assessments (school_id, learner_id, subject_id, term_id, pct, status)
+         values ($1, $2, $3, $4, $5, 'submitted')
+         on conflict (learner_id, subject_id, term_id)
+         do update set pct = excluded.pct, status = 'submitted', updated_at = now()`,
+        [request.user.schoolId, m.learnerId, body.subjectId, body.termId, checked.value]
+      );
+      saved += 1;
+    }
+    await audit(db, {
+      schoolId: request.user.schoolId,
+      actorId: request.user.id,
+      action: 'mark.bulk', table: 'assessments', rowId: body.subjectId,
+      after: { termId: body.termId, subjectId: body.subjectId, count: saved }, ip: request.ip,
+    });
+    return { ok: true, saved };
+  });
+
+  // Approve all marks for a subject/class/term (admin only).
+  app.post('/api/marks/approve', async (request) => {
+    if (!['super_admin','school_admin','admin','head_teacher','deputy_principal'].includes(request.user.role)) {
+      throw new AppError(403, 'area_denied', 'Only a school admin can approve marks.');
+    }
+    assertArea(request.user, 'academics');
+    const body = request.body || {};
+    if (!isUuid(body.termId) || !isUuid(body.subjectId)) bad('Choose a term and a learning area.');
+    const updated = await db.query(
+      `update assessments set status = 'approved', approved_by = $1, approved_at = now()
+        where school_id = $2 and term_id = $3 and subject_id = $4 and status in ('draft','submitted')
+        returning id`,
+      [request.user.id, request.user.schoolId, body.termId, body.subjectId]
+    );
+    await audit(db, {
+      schoolId: request.user.schoolId, actorId: request.user.id,
+      action: 'mark.approve', table: 'assessments', rowId: body.subjectId,
+      after: { termId: body.termId, subjectId: body.subjectId, count: updated.rowCount }, ip: request.ip,
+    });
+    return { ok: true, approved: updated.rowCount };
+  });
+
 }
