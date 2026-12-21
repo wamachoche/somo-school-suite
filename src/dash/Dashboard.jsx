@@ -17,6 +17,7 @@ const NAV = [
   { to: '/app/assistant', label: 'AI assistant', icon: '12', roles: ['admin', 'teacher', 'student', 'parent', 'school_admin', 'super_admin', 'head_teacher', 'deputy_principal', 'accountant', 'registrar', 'librarian', 'support_staff'] },
   { to: '/app/files', label: 'Files', icon: '13', roles: ['admin', 'school_admin', 'super_admin'] },
   { to: '/app/library', label: 'Library', icon: '14', roles: ['admin', 'school_admin', 'super_admin', 'librarian', 'teacher', 'student'] },
+  { to: '/app/inventory', label: 'Inventory', icon: '15', roles: ['admin', 'school_admin', 'super_admin', 'accountant', 'support_staff'] },
 ];
 
 const ROLE_OPTIONS = [
