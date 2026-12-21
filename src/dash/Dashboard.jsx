@@ -23,6 +23,7 @@ const NAV = [
   { to: '/app/meals', label: 'Meals', icon: '18', roles: ['admin', 'school_admin', 'super_admin', 'support_staff', 'parent', 'student'] },
   { to: '/app/medical', label: 'Medical', icon: '19', roles: ['admin', 'school_admin', 'super_admin', 'teacher', 'support_staff', 'parent'] },
   { to: '/app/discipline', label: 'Discipline', icon: '20', roles: ['admin', 'school_admin', 'super_admin', 'head_teacher', 'deputy_principal', 'teacher'] },
+  { to: '/app/console', label: 'Console', icon: '21', roles: ['super_admin'] },
 ];
 
 const ROLE_OPTIONS = [
