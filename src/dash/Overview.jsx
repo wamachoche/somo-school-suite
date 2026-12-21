@@ -3,7 +3,7 @@ import { useStore, meanOf, marksFor, invoiceFor, balanceOf, paidOf, collectionRa
 import {
   CLASSES, TERMS, classById, money, cbeGrade, gradeOf, CBE_LABEL,
 } from '../lib/seed.js';
-import { PageHead, StatCard, GradeBadge, Avatar, BarChart, Donut, Empty } from './ui.jsx';
+import { PageHead, StatCard, GradeBadge, Avatar, BarChart, Donut, Empty, NoLearner } from './ui.jsx';
 import { activeTerm, greeting } from '../lib/rules.js';
 
 function schoolMean(learners, data, term) {
@@ -196,6 +196,7 @@ export default function Overview() {
 // A personal dashboard for a learner or a parent.
 function PersonalOverview({ learner, role }) {
   const { data } = useStore();
+  if (!learner) return <NoLearner />;
   const TERM = activeTerm(data.school.term);
   const cls = classById(learner.cls);
   const rows = marksFor(data, learner, TERM);

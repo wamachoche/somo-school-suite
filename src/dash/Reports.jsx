@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useStore, meanOf, marksFor, invoiceFor, balanceOf, paidOf } from '../lib/store.jsx';
 import { CLASSES, TERMS, classById, money, gradeOf, CBE_LABEL } from '../lib/seed.js';
-import { PageHead, GradeBadge } from './ui.jsx';
+import { PageHead, GradeBadge, NoLearner } from './ui.jsx';
 import { activeTerm } from '../lib/rules.js';
 
 export default function Reports() {
@@ -32,6 +32,7 @@ export default function Reports() {
   const safeList = list.filter(Boolean);
 
   if (personal) {
+    if (!first) return <NoLearner />;
     return (
       <div className="page">
         <PageHead

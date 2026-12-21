@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useStore, invoiceFor, paidOf, balanceOf, collectionRate } from '../lib/store.jsx';
 import { CLASSES, classById, money } from '../lib/seed.js';
-import { PageHead, StatCard, Modal, Empty } from './ui.jsx';
+import { PageHead, StatCard, Modal, Empty, NoLearner } from './ui.jsx';
 
 // Printed statements are HTML. Escape every value that comes from a record.
 const esc = (value) =>
@@ -35,7 +35,7 @@ export default function Fees() {
 
   const invoices = useMemo(() => {
     let rows = data.invoices;
-    if (personal) rows = rows.filter((i) => i.learnerId === mine.id);
+    if (personal) rows = rows.filter((i) => i.learnerId === mine?.id);
     if (cls !== 'all') rows = rows.filter((i) => data.learners.find((l) => l.id === i.learnerId)?.cls === cls);
     if (status !== 'all') {
       rows = rows.filter((i) => {
@@ -119,6 +119,8 @@ export default function Fees() {
     win.focus();
     window.setTimeout(() => win.print(), 350);
   };
+
+  if (personal && !mine) return <NoLearner />;
 
   if (personal) {
     const inv = invoiceFor(data, mine.id);

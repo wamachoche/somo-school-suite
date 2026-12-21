@@ -99,6 +99,23 @@ export function Empty({ children = 'Nothing here yet.' }) {
   return <div className="empty">{children}</div>;
 }
 
+// A parent or learner account with no linked learner. Show a clear message
+// instead of an empty page that stops working.
+export function NoLearner() {
+  return (
+    <div className="page">
+      <PageHead
+        eyebrow="Nothing linked yet"
+        title="No learner is linked to this account"
+        sub="Ask the school admin to link your child to this account. Then this page will show their records."
+      />
+      <div className="panel">
+        <Empty>No learner linked yet.</Empty>
+      </div>
+    </div>
+  );
+}
+
 export function Avatar({ name, small }) {
   const initials = name
     .split(' ')
