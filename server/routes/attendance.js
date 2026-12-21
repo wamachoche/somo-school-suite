@@ -5,6 +5,7 @@ import { isUuid } from '../rows.js';
 import { optionalDate, text } from '../util.js';
 import { canManage } from '../../src/lib/rules.js';
 import { isEmailConfigured, sendEmail } from '../email.js';
+import { isSmsConfigured, sendSms } from '../sms.js';
 
 const STATUSES = ['present', 'absent', 'late', 'excused'];
 
@@ -224,19 +225,21 @@ export default async function attendanceRoutes(app) {
       where.push('l.class_id = $' + params.length);
     }
     const rows = await db.query(
-      `select distinct u.email, l.name as learner_name
+      `select distinct u.email, g.phone, l.name as learner_name
          from student_attendance sa
          join learners l on l.id = sa.learner_id
          left join guardian_learners gl on gl.learner_id = l.id
          left join guardians g on g.id = gl.guardian_id
          left join users u on u.id = g.user_id
-        where ${where.join(' and ')} and u.email is not null`,
+        where ${where.join(' and ')}`,
       params
     );
 
     let sent = 0;
+    let smsSent = 0;
     if (isEmailConfigured()) {
       for (const r of rows.rows) {
+        if (!r.email) continue;
         const res = await sendEmail({
           to: r.email,
           subject: `Absence notice: ${r.learner_name}`,
@@ -246,6 +249,15 @@ export default async function attendanceRoutes(app) {
         if (!res.error) sent += 1;
       }
     }
-    return { ok: true, absent: rows.rows.length, sent, emailConfigured: isEmailConfigured() };
+    if (isSmsConfigured()) {
+      for (const r of rows.rows) {
+        if (!r.phone) continue;
+        try {
+          await sendSms({ to: r.phone, message: `${r.learner_name} was marked absent on ${onDate}. Contact the school if this is a mistake.` });
+          smsSent += 1;
+        } catch (e) { /* skip */ }
+      }
+    }
+    return { ok: true, absent: rows.rows.length, sent, emailConfigured: isEmailConfigured(), smsSent, smsConfigured: isSmsConfigured() };
   });
 }

@@ -32,6 +32,8 @@ const Meals = lazy(() => import('./dash/Meals.jsx'));
 const Medical = lazy(() => import('./dash/Medical.jsx'));
 const Discipline = lazy(() => import('./dash/Discipline.jsx'));
 const SuperAdmin = lazy(() => import('./dash/SuperAdmin.jsx'));
+const Payments = lazy(() => import('./dash/Payments.jsx'));
+const SMS = lazy(() => import('./dash/SMS.jsx'));
 
 class ErrorBoundary extends Component {
   state = { error: null };
@@ -156,6 +158,8 @@ export default function App() {
             <Route path="medical" element={<RequireRole area="medical"><Medical /></RequireRole>} />
             <Route path="discipline" element={<RequireRole area="discipline"><Discipline /></RequireRole>} />
             <Route path="console" element={<RequireRole area="overview"><SuperAdmin /></RequireRole>} />
+            <Route path="payments" element={<RequireRole area="fees"><Payments /></RequireRole>} />
+            <Route path="sms" element={<RequireRole area="settings"><SMS /></RequireRole>} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

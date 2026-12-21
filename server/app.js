@@ -18,6 +18,8 @@ import libraryRoutes from './routes/library.js';
 import inventoryRoutes from './routes/inventory.js';
 import modulesRoutes from './routes/modules.js';
 import schoolsRoutes from './routes/schools.js';
+import paymentsRoutes from './routes/payments.js';
+import smsRoutes from './routes/sms.js';
 import attendanceRoutes from './routes/attendance.js';
 import userRoutes from './routes/users.js';
 import emailRoutes from './routes/email.js';
@@ -123,6 +125,8 @@ export async function buildApp({ db, logger = false } = {}) {
     await inventoryRoutes(api);
     await modulesRoutes(api);
     await schoolsRoutes(api);
+    await paymentsRoutes(api);
+    await smsRoutes(api);
     await userRoutes(api);
     await emailRoutes(api);
     await aiRoutes(api);

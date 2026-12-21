@@ -24,6 +24,8 @@ const NAV = [
   { to: '/app/medical', label: 'Medical', icon: '19', roles: ['admin', 'school_admin', 'super_admin', 'teacher', 'support_staff', 'parent'] },
   { to: '/app/discipline', label: 'Discipline', icon: '20', roles: ['admin', 'school_admin', 'super_admin', 'head_teacher', 'deputy_principal', 'teacher'] },
   { to: '/app/console', label: 'Console', icon: '21', roles: ['super_admin'] },
+  { to: '/app/payments', label: 'Payments', icon: '22', roles: ['admin', 'school_admin', 'super_admin', 'accountant'] },
+  { to: '/app/sms', label: 'SMS', icon: '23', roles: ['admin', 'school_admin', 'super_admin'] },
 ];
 
 const ROLE_OPTIONS = [
