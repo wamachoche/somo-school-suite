@@ -10,12 +10,23 @@ const NAV = [
   { to: '/app/fees', label: 'Fees', icon: '05', roles: ['admin', 'parent'] },
   { to: '/app/timetable', label: 'Timetable', icon: '06', roles: ['admin', 'teacher', 'student', 'parent'] },
   { to: '/app/analytics', label: 'Analytics', icon: '07', roles: ['admin'] },
-  { to: '/app/people', label: 'Staff & notices', icon: '08', roles: ['admin', 'teacher', 'student', 'parent'] },
+  { to: '/app/people', label: 'Staff & notices', icon: '08', roles: ['admin', 'teacher', 'student', 'parent', 'school_admin', 'super_admin', 'head_teacher', 'deputy_principal', 'accountant', 'registrar', 'librarian', 'support_staff'] },
+  { to: '/app/staff', label: 'Staff records', icon: '09', roles: ['admin', 'school_admin', 'super_admin', 'head_teacher', 'deputy_principal', 'registrar'] },
+  { to: '/app/attendance', label: 'Attendance', icon: '10', roles: ['admin', 'school_admin', 'super_admin', 'head_teacher', 'deputy_principal', 'teacher', 'registrar', 'support_staff', 'student', 'parent'] },
+  { to: '/app/users', label: 'Users', icon: '11', roles: ['admin', 'school_admin', 'super_admin'] },
+  { to: '/app/assistant', label: 'AI assistant', icon: '12', roles: ['admin', 'teacher', 'student', 'parent', 'school_admin', 'super_admin', 'head_teacher', 'deputy_principal', 'accountant', 'registrar', 'librarian', 'support_staff'] },
+  { to: '/app/files', label: 'Files', icon: '13', roles: ['admin', 'school_admin', 'super_admin'] },
 ];
 
 const ROLE_OPTIONS = [
   { id: 'admin', label: 'School admin' },
+  { id: 'super_admin', label: 'Super admin' },
+  { id: 'head_teacher', label: 'Head teacher' },
   { id: 'teacher', label: 'Teacher' },
+  { id: 'accountant', label: 'Accountant' },
+  { id: 'registrar', label: 'Registrar' },
+  { id: 'librarian', label: 'Librarian' },
+  { id: 'support_staff', label: 'Support staff' },
   { id: 'student', label: 'Learner' },
   { id: 'parent', label: 'Parent' },
 ];

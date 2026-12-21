@@ -13,6 +13,13 @@ const APP_KEYS = new Set([
   'LOGIN_RATE_MAX',
   'RATE_LIMIT_MAX',
   'LOG_LEVEL',
+  'RESEND_API_KEY',
+  'CF_API_TOKEN',
+  'CLOUDFLARE_API_TOKEN',
+  'OCI_S3_ACCESS_KEY_ID',
+  'OCI_S3_SECRET_ACCESS_KEY',
+  'R2_ACCESS_KEY_ID',
+  'R2_SECRET_ACCESS_KEY',
 ]);
 
 // A name that looks like a credential. None of the keys above match.

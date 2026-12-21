@@ -13,6 +13,12 @@ import markRoutes from './routes/marks.js';
 import feeRoutes from './routes/fees.js';
 import schoolRoutes from './routes/school.js';
 import subjectRoutes from './routes/subjects.js';
+import staffRoutes from './routes/staff.js';
+import attendanceRoutes from './routes/attendance.js';
+import userRoutes from './routes/users.js';
+import emailRoutes from './routes/email.js';
+import aiRoutes from './routes/ai.js';
+import storageRoutes from './routes/storage.js';
 
 export async function buildApp({ db, logger = false } = {}) {
   if (!db) throw new Error('buildApp needs a database pool.');
@@ -107,6 +113,12 @@ export async function buildApp({ db, logger = false } = {}) {
     await feeRoutes(api);
     await schoolRoutes(api);
     await subjectRoutes(api);
+    await staffRoutes(api);
+    await attendanceRoutes(api);
+    await userRoutes(api);
+    await emailRoutes(api);
+    await aiRoutes(api);
+    await storageRoutes(api);
   });
 
   return app;

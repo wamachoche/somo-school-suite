@@ -19,6 +19,8 @@ function emptyData() {
     assessments: {},
     invoices: [],
     teachers: [],
+    staff: [],
+    users: [],
     announcements: [],
     extraAreas: {},
   };
@@ -126,6 +128,43 @@ export function StoreProvider({ children }) {
         active: l.active,
       }));
 
+      // staff
+      let staff = [];
+      try {
+        const staffRes = await apiRequest('/api/staff?page=1&size=200');
+        staff = (staffRes.staff || []).map((s) => ({
+          id: s.id,
+          employeeNo: s.employeeNo,
+          name: s.name,
+          department: s.department,
+          position: s.position,
+          phone: s.phone,
+          email: s.email,
+          joined: s.joined,
+          status: s.status,
+        }));
+      } catch {
+        /* skip */
+      }
+
+      // users (admin only; ignore 403 for other roles)
+      let users = [];
+      try {
+        const usersRes = await apiRequest('/api/users');
+        users = (usersRes.users || []).map((u) => ({
+          id: u.id,
+          email: u.email,
+          name: u.name,
+          role: u.role,
+          status: u.status,
+          learnerId: u.learnerId,
+          learnerName: u.learnerName,
+          createdAt: u.createdAt,
+        }));
+      } catch {
+        /* skip */
+      }
+
       // announcements
       const annRes = await apiRequest('/api/announcements');
       const announcements = (annRes.announcements || []).map((a) => ({
@@ -187,6 +226,8 @@ export function StoreProvider({ children }) {
         assessments,
         invoices,
         teachers: seedData().teachers,
+        staff,
+        users,
         announcements,
         extraAreas,
       });
@@ -547,6 +588,151 @@ export function StoreProvider({ children }) {
         })),
       deleteTeacher: (id) =>
         patch((d) => ({ ...d, teachers: d.teachers.filter((t) => t.id !== id) })),
+      // staff
+      addStaff: async (s) => {
+        if (session?.demo) {
+          patch((d) => ({
+            ...d,
+            staff: [
+              ...d.staff,
+              { id: `st-demo-${Date.now()}`, employeeNo: s.employeeNo, name: s.name, department: s.department || '', position: s.position || '', phone: s.phone || '', email: s.email || '', joined: s.joined || null, status: 'active' },
+            ],
+          }));
+          return null;
+        }
+        try {
+          await apiRequest('/api/staff', {
+            method: 'POST',
+            body: {
+              employeeNo: s.employeeNo,
+              name: s.name,
+              department: s.department,
+              position: s.position,
+              phone: s.phone,
+              email: s.email,
+              joined: s.joined,
+            },
+          });
+          if (session) await loadAll(session);
+          return null;
+        } catch (e) {
+          return e.message || 'Could not add staff.';
+        }
+      },
+      updateStaff: async (id, changes) => {
+        if (session?.demo) {
+          patch((d) => ({
+            ...d,
+            staff: d.staff.map((s) => (s.id === id ? { ...s, ...changes } : s)),
+          }));
+          return null;
+        }
+        try {
+          await apiRequest(`/api/staff/${id}`, { method: 'PATCH', body: changes });
+          if (session) await loadAll(session);
+          return null;
+        } catch (e) {
+          return e.message || 'Could not update staff.';
+        }
+      },
+      deleteStaff: async (id) => {
+        if (session?.demo) {
+          patch((d) => ({ ...d, staff: d.staff.filter((s) => s.id !== id) }));
+          return null;
+        }
+        try {
+          await apiRequest(`/api/staff/${id}`, { method: 'DELETE' });
+          if (session) await loadAll(session);
+          return null;
+        } catch (e) {
+          return e.message || 'Could not remove staff.';
+        }
+      },
+      // users (admin)
+      addUser: async (u) => {
+        if (session?.demo) {
+          patch((d) => ({
+            ...d,
+            users: [
+              ...(d.users || []),
+              { id: `u-demo-${Date.now()}`, email: u.email, name: u.name, role: u.role, status: 'active', learnerId: u.learnerId || null },
+            ],
+          }));
+          return null;
+        }
+        try {
+          await apiRequest('/api/users', {
+            method: 'POST',
+            body: {
+              email: u.email,
+              password: u.password,
+              role: u.role,
+              name: u.name,
+              learnerId: u.learnerId || undefined,
+            },
+          });
+          if (session) await loadAll(session);
+          return null;
+        } catch (e) {
+          return e.message || 'Could not create user.';
+        }
+      },
+      updateUser: async (id, changes) => {
+        if (session?.demo) {
+          patch((d) => ({
+            ...d,
+            users: (d.users || []).map((u) => (u.id === id ? { ...u, ...changes } : u)),
+          }));
+          return null;
+        }
+        try {
+          await apiRequest(`/api/users/${id}`, { method: 'PATCH', body: changes });
+          if (session) await loadAll(session);
+          return null;
+        } catch (e) {
+          return e.message || 'Could not update user.';
+        }
+      },
+      inviteUser: async (u) => {
+        if (session?.demo) {
+          patch((d) => ({
+            ...d,
+            users: [
+              ...(d.users || []),
+              { id: `u-demo-${Date.now()}`, email: u.email, name: u.name, role: u.role, status: 'active', learnerId: u.learnerId || null },
+            ],
+          }));
+          return null;
+        }
+        try {
+          await apiRequest('/api/users/invite', {
+            method: 'POST',
+            body: {
+              email: u.email,
+              role: u.role,
+              name: u.name,
+              learnerId: u.learnerId || undefined,
+            },
+          });
+          if (session) await loadAll(session);
+          return null;
+        } catch (e) {
+          return e.message || 'Could not send the invite.';
+        }
+      },
+      deleteUser: async (id) => {
+        if (session?.demo) {
+          patch((d) => ({ ...d, users: (d.users || []).filter((u) => u.id !== id) }));
+          return null;
+        }
+        try {
+          await apiRequest(`/api/users/${id}`, { method: 'DELETE' });
+          if (session) await loadAll(session);
+          return null;
+        } catch (e) {
+          return e.message || 'Could not remove user.';
+        }
+      },
       // announcements
       addAnnouncement: async (a) => {
         if (session?.demo) {

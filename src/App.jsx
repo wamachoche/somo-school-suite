@@ -4,6 +4,8 @@ import Landing from './site/Landing.jsx';
 import PathwayFinder from './site/PathwayFinder.jsx';
 import Auth from './site/Auth.jsx';
 import Legal from './site/Legal.jsx';
+import ForgotPassword from './site/ForgotPassword.jsx';
+import ResetPassword from './site/ResetPassword.jsx';
 import Dashboard from './dash/Dashboard.jsx';
 import { useStore } from './lib/store.jsx';
 import { can } from './lib/rules.js';
@@ -17,6 +19,11 @@ const Fees = lazy(() => import('./dash/Fees.jsx'));
 const Timetable = lazy(() => import('./dash/Timetable.jsx'));
 const Analytics = lazy(() => import('./dash/Analytics.jsx'));
 const People = lazy(() => import('./dash/People.jsx'));
+const Staff = lazy(() => import('./dash/Staff.jsx'));
+const Attendance = lazy(() => import('./dash/Attendance.jsx'));
+const Users = lazy(() => import('./dash/Users.jsx'));
+const AI = lazy(() => import('./dash/AI.jsx'));
+const Files = lazy(() => import('./dash/Files.jsx'));
 
 class ErrorBoundary extends Component {
   state = { error: null };
@@ -107,6 +114,8 @@ export default function App() {
           <Route path="/pathway-finder" element={<PathwayFinder />} />
           <Route path="/login" element={<Auth mode="login" />} />
           <Route path="/register" element={<Auth mode="register" />} />
+          <Route path="/forgot-password" element={<ForgotPassword />} />
+          <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/privacy" element={<Legal page="privacy" />} />
           <Route path="/terms" element={<Legal page="terms" />} />
           <Route path="/security" element={<Legal page="security" />} />
@@ -126,6 +135,11 @@ export default function App() {
             <Route path="timetable" element={<RequireRole area="timetable"><Timetable /></RequireRole>} />
             <Route path="analytics" element={<RequireRole area="analytics"><Analytics /></RequireRole>} />
             <Route path="people" element={<RequireRole area="people"><People /></RequireRole>} />
+            <Route path="staff" element={<RequireRole area="staff"><Staff /></RequireRole>} />
+            <Route path="attendance" element={<RequireRole area="attendance"><Attendance /></RequireRole>} />
+            <Route path="users" element={<RequireRole area="settings"><Users /></RequireRole>} />
+            <Route path="assistant" element={<RequireRole area="overview"><AI /></RequireRole>} />
+            <Route path="files" element={<RequireRole area="settings"><Files /></RequireRole>} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

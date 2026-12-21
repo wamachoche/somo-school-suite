@@ -1,18 +1,61 @@
 // Pure business rules. No React, no browser APIs, so the tests can run in Node.
 
-export const ROLES = ['admin', 'teacher', 'student', 'parent'];
+// The roles a school account can hold. 'admin' is the school administrator.
+// The extra roles come from the Somo School Suite role list. Keep the four
+// original names so old accounts and tests still work.
+export const ROLES = [
+  'super_admin',
+  'school_admin',
+  'admin',
+  'head_teacher',
+  'deputy_principal',
+  'teacher',
+  'accountant',
+  'registrar',
+  'librarian',
+  'support_staff',
+  'parent',
+  'student',
+];
+
+// Roles that may manage (add/edit/delete) records in a school.
+export function isManager(role) {
+  return role === 'super_admin' || role === 'school_admin' || role === 'admin';
+}
 
 // Who may open which part of the workspace.
 // "manage" covers add, edit and delete actions.
+// Area access per role. 'admin' is kept as an alias for the school admin.
+const MANAGERS = ['super_admin', 'school_admin', 'admin'];
+const LEADERS = ['head_teacher', 'deputy_principal'];
+const ALL_STAFF = [...MANAGERS, ...LEADERS, 'teacher', 'accountant', 'registrar', 'librarian', 'support_staff'];
+
 export const PERMISSIONS = {
-  overview: ['admin', 'teacher', 'student', 'parent'],
-  learners: ['admin', 'teacher'],
-  academics: ['admin', 'teacher'],
-  reports: ['admin', 'teacher', 'student', 'parent'],
-  fees: ['admin', 'parent'],
-  timetable: ['admin', 'teacher', 'student', 'parent'],
-  analytics: ['admin'],
-  people: ['admin', 'teacher', 'student', 'parent'],
+  overview: [...ALL_STAFF, 'student', 'parent'],
+  learners: [...MANAGERS, ...LEADERS, 'teacher', 'registrar'],
+  academics: [...MANAGERS, ...LEADERS, 'teacher', 'registrar'],
+  reports: [...ALL_STAFF, 'student', 'parent'],
+  fees: [...MANAGERS, 'accountant', 'parent'],
+  timetable: [...ALL_STAFF, 'student', 'parent'],
+  analytics: [...MANAGERS, ...LEADERS, 'accountant'],
+  people: [...ALL_STAFF, 'student', 'parent'],
+  attendance: [...MANAGERS, ...LEADERS, 'teacher', 'registrar', 'support_staff', 'student', 'parent'],
+  staff: [...MANAGERS, ...LEADERS, 'registrar'],
+  audit: MANAGERS,
+  settings: MANAGERS,
+  // Future modules (keys reserved; pages added later).
+  library: [...MANAGERS, 'librarian', 'teacher', 'student'],
+  inventory: MANAGERS,
+  transport: [...MANAGERS, 'support_staff', 'parent', 'student'],
+  boarding: [...MANAGERS, 'support_staff', 'parent', 'student'],
+  meals: [...MANAGERS, 'support_staff', 'parent', 'student'],
+  medical: [...MANAGERS, ...LEADERS],
+  discipline: [...MANAGERS, ...LEADERS, 'teacher'],
+  homework: [...MANAGERS, ...LEADERS, 'teacher', 'student', 'parent'],
+  resources: [...MANAGERS, ...LEADERS, 'teacher', 'student', 'parent'],
+  events: [...ALL_STAFF, 'student', 'parent'],
+  documents: [...MANAGERS, ...LEADERS, 'registrar'],
+  alumni: MANAGERS,
 };
 
 export function can(role, area) {
@@ -22,7 +65,7 @@ export function can(role, area) {
 }
 
 export function canManage(role) {
-  return role === 'admin';
+  return isManager(role);
 }
 
 // A readable school code from the school name, for example MWZ-0417.

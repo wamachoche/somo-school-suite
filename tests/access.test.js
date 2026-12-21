@@ -72,6 +72,9 @@ test('a missing or broken session is 401', () => {
 test('area checks match PERMISSIONS for every role', () => {
   const users = { admin, teacher, parent, student };
   for (const role of ROLES) {
+    if (!users[role]) users[role] = { id: `u-${role}`, role, schoolId: SCHOOL };
+  }
+  for (const role of ROLES) {
     for (const [area, allowed] of Object.entries(PERMISSIONS)) {
       const user = users[role];
       if (allowed.includes(role)) {

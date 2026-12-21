@@ -246,6 +246,11 @@ export default function Auth({ mode }) {
               <span id="password-help" style={{ fontSize: '0.72rem', color: 'var(--muted)' }}>
                 Use 8 characters or more.
               </span>
+              {!isRegister && (
+                <p style={{ marginTop: '0.4rem', fontSize: '0.8rem' }}>
+                  <Link to="/forgot-password">Forgot your password?</Link>
+                </p>
+              )}
             </div>
 
             <button className="btn btn-ink btn-block" type="submit" style={{ marginTop: '0.4rem' }} disabled={busy}>

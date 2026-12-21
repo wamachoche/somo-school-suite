@@ -23,6 +23,7 @@ import {
 import { checkOrigin, requireJson } from '../origin.js';
 import { tx } from '../db.js';
 import { seedSchool } from '../seed.js';
+import { isEmailConfigured, sendEmail, getSender } from '../email.js';
 import { audit } from '../audit.js';
 import { makeSchoolCode } from '../../src/lib/rules.js';
 import { requiredText, text } from '../util.js';
@@ -220,6 +221,80 @@ export async function publicRoutes(app) {
 
       const school = await db.query('select * from schools where id = $1', [user.school_id]);
       return { user: publicUser(user), school: publicSchool(school.rows[0]), csrf };
+    }
+  );
+
+  // Ask for a password reset link. The answer is the same whether or not the
+  // email is registered, so an attacker cannot learn which emails exist.
+  app.post(
+    '/api/auth/forgot-password',
+    { ...limited },
+    async (request) => {
+      requireJson(request);
+      requireCsrf(request);
+      checkOrigin(request);
+      const body = request.body || {};
+      const email = cleanEmail(body.email);
+      const { rows } = await db.query(
+        'select id, email, status from users where lower(email) = lower($1) limit 1',
+        [email]
+      );
+      const user = rows[0];
+      if (user && user.status === 'active') {
+        // Drop any older reset tokens for this user.
+        await db.query('delete from auth_tokens where user_id = $1 and purpose = $2', [user.id, 'password_reset']);
+        const raw = randomBytes(32).toString('hex');
+        const hash = hashToken(raw);
+        await db.query(
+          `insert into auth_tokens (user_id, purpose, token_hash, expires_at)
+           values ($1, 'password_reset', $2, now() + interval '1 hour')`,
+          [user.id, hash]
+        );
+        if (isEmailConfigured()) {
+          const base = (process.env.APP_URL || String(process.env.ALLOWED_ORIGIN || '').split(',')[0] || 'http://localhost:3000').replace(/\/$/, '');
+          const link = `${base}/reset-password?token=${raw}`;
+          await sendEmail({
+            to: user.email,
+            subject: 'Reset your Somo password',
+            html: `<p>You asked to reset your password.</p><p><a href="${link}">Choose a new password</a></p><p>This link expires in one hour. If you did not ask for this, ignore this email.</p>`,
+            text: `Reset your password: ${link}\n\nThis link expires in one hour.`,
+          });
+        }
+      }
+      return { ok: true };
+    }
+  );
+
+  // Use a reset token to set a new password.
+  app.post(
+    '/api/auth/reset-password',
+    { ...limited },
+    async (request) => {
+      requireJson(request);
+      requireCsrf(request);
+      checkOrigin(request);
+      const body = request.body || {};
+      const raw = String(body.token || '').trim();
+      const password = cleanPassword(body.password);
+      if (!raw) bad('The reset link is missing.');
+      const hash = hashToken(raw);
+      const { rows } = await db.query(
+        `select t.id, t.user_id, t.expires_at, t.used_at, u.status
+           from auth_tokens t join users u on u.id = t.user_id
+          where t.token_hash = $1 and t.purpose in ('password_reset', 'invite')`,
+        [hash]
+      );
+      const tokenRow = rows[0];
+      if (!tokenRow || tokenRow.used_at || new Date(tokenRow.expires_at) < new Date() || tokenRow.status !== 'active') {
+        bad('This reset link is invalid or has expired.');
+      }
+      const newHash = await hashPassword(password);
+      await tx(db, async (client) => {
+        await client.query('update users set password_hash = $1, failed_logins = 0, locked_until = null where id = $2', [newHash, tokenRow.user_id]);
+        await client.query('update auth_tokens set used_at = now() where id = $1', [tokenRow.id]);
+      });
+      await revokeSessions(db, tokenRow.user_id);
+      return { ok: true };
     }
   );
 }

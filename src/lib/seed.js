@@ -232,6 +232,11 @@ export function seedData() {
     assessments,
     invoices,
     teachers,
+    staff: [
+      { id: 'st1', employeeNo: 'EMP-001', name: 'Miriam Wanjiku', department: 'Languages', position: 'Head of Languages', phone: '0712 000 001', email: 'miriam@school.test', joined: 2019, status: 'active' },
+      { id: 'st2', employeeNo: 'EMP-002', name: 'Tom Odhiambo', department: 'Mathematics', position: 'Maths Teacher', phone: '0712 000 002', email: 'tom@school.test', joined: 2020, status: 'active' },
+      { id: 'st3', employeeNo: 'EMP-003', name: 'Sofia Ali', department: 'Sciences', position: 'Science Teacher', phone: '0712 000 003', email: 'sofia@school.test', joined: 2021, status: 'active' },
+    ],
     announcements,
     extraAreas: {},
   };
