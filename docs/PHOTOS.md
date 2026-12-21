@@ -1,0 +1,44 @@
+# Adding photos to the public site
+
+The landing page has five framed picture slots. Each one shows an original
+illustration until a real photo exists, then the photo covers it. No code change
+is needed to swap one in.
+
+## How a slot works
+
+Put a JPEG with the exact name below into `public/photos/`, commit, and
+redeploy. If the file is missing or fails to load, the illustration stays.
+
+| File | Where it appears | Suggested subject | Shown at |
+| --- | --- | --- | --- |
+| `hero.jpg` | Under the report sheet in the hero | Learners and a teacher in a classroom | about 200 × 90 px, wide crop |
+| `step-setup.jpg` | How it works, step 01 | An office or staffroom with school records | about 380 × 150 px |
+| `step-marks.jpg` | How it works, step 02 | A teacher marking or entering marks | about 380 × 150 px |
+| `step-home.jpg` | How it works, step 03 | A parent reading results on a phone | about 380 × 150 px |
+| `campus.jpg` | Wide banner above the final call to action | A school campus on an ordinary day | about 1100 × 340 px, wide crop |
+
+## Rules for the photos
+
+- **Use your own photos, or ones you have written permission to publish.** Do not
+  copy images from other sites or from search results.
+- **Get consent for anyone recognisable.** For children, get it from a parent or
+  guardian in writing. The Kenya Data Protection Act treats pictures of people
+  as personal data.
+- **Do not imply a real customer.** The testimonials are labelled illustrative.
+  Do not pair a photo of a named person with one of them.
+- **Keep files small.** Export at 1600 px wide, JPEG quality 70 to 80, under
+  200 KB each. Many users are on slow mobile connections.
+- **Keep the crop safe.** Photos are cropped to fill their frame, so keep faces
+  and the main subject near the centre.
+
+## Changing the description for screen readers
+
+Each slot has an `alt` text in `src/site/Landing.jsx`. If your photo shows
+something different from the suggested subject, edit that text to describe what
+the photo really shows.
+
+## Why only `.jpg` and only this site
+
+The site's content security policy allows images from the site itself only
+(`img-src 'self' data: blob:`). Photos must be files in `public/photos/`. A link
+to an image on another site will be blocked.

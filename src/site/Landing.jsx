@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { SiteHeader, SiteFooter, WhatsAppLink } from './Chrome.jsx';
 import { money } from '../lib/seed.js';
+import PhotoFrame from './PhotoFrame.jsx';
 
 // Honest, product-based facts. No invented customer counts or uptime numbers.
 const FACTS = [
@@ -280,6 +281,12 @@ function HeroArt() {
           TERM 2
         </div>
       </div>
+      <PhotoFrame
+        name="hero"
+        scene="classroom"
+        alt="Learners and a teacher in a classroom"
+        className="photo-hero"
+      />
     </div>
   );
 }
@@ -544,6 +551,12 @@ export default function Landing() {
             </div>
             <div className="steps">
               <div className="step">
+                <PhotoFrame
+                  name="step-setup"
+                  scene="office"
+                  alt="A teacher setting up the school records at a desk"
+                  className="photo-step"
+                />
                 <span className="big">01</span>
                 <h3>Set up the school</h3>
                 <p>
@@ -552,6 +565,12 @@ export default function Landing() {
                 </p>
               </div>
               <div className="step">
+                <PhotoFrame
+                  name="step-marks"
+                  scene="marks"
+                  alt="A teacher entering marks into a class grid"
+                  className="photo-step"
+                />
                 <span className="big">02</span>
                 <h3>Enter the marks</h3>
                 <p>
@@ -560,6 +579,12 @@ export default function Landing() {
                 </p>
               </div>
               <div className="step">
+                <PhotoFrame
+                  name="step-home"
+                  scene="phone"
+                  alt="A parent checking a report card on a phone"
+                  className="photo-step"
+                />
                 <span className="big">03</span>
                 <h3>Send it home</h3>
                 <p>
@@ -642,6 +667,18 @@ export default function Landing() {
                 ))}
               </div>
             </div>
+          </div>
+        </section>
+
+        <section className="banner-section">
+          <div className="container">
+            <PhotoFrame
+              name="campus"
+              scene="campus"
+              alt="A school campus on an ordinary term day"
+              caption="Built around the school day"
+              className="photo-banner"
+            />
           </div>
         </section>
 
