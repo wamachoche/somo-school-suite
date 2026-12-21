@@ -24,6 +24,7 @@ const Attendance = lazy(() => import('./dash/Attendance.jsx'));
 const Users = lazy(() => import('./dash/Users.jsx'));
 const AI = lazy(() => import('./dash/AI.jsx'));
 const Files = lazy(() => import('./dash/Files.jsx'));
+const Library = lazy(() => import('./dash/Library.jsx'));
 
 class ErrorBoundary extends Component {
   state = { error: null };
@@ -140,6 +141,7 @@ export default function App() {
             <Route path="users" element={<RequireRole area="settings"><Users /></RequireRole>} />
             <Route path="assistant" element={<RequireRole area="overview"><AI /></RequireRole>} />
             <Route path="files" element={<RequireRole area="settings"><Files /></RequireRole>} />
+            <Route path="library" element={<RequireRole area="library"><Library /></RequireRole>} />
           </Route>
           <Route path="*" element={<NotFound />} />
         </Routes>

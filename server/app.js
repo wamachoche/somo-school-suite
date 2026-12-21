@@ -14,6 +14,7 @@ import feeRoutes from './routes/fees.js';
 import schoolRoutes from './routes/school.js';
 import subjectRoutes from './routes/subjects.js';
 import staffRoutes from './routes/staff.js';
+import libraryRoutes from './routes/library.js';
 import attendanceRoutes from './routes/attendance.js';
 import userRoutes from './routes/users.js';
 import emailRoutes from './routes/email.js';
@@ -115,6 +116,7 @@ export async function buildApp({ db, logger = false } = {}) {
     await subjectRoutes(api);
     await staffRoutes(api);
     await attendanceRoutes(api);
+    await libraryRoutes(api);
     await userRoutes(api);
     await emailRoutes(api);
     await aiRoutes(api);
