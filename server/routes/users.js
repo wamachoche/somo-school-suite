@@ -211,6 +211,48 @@ export default async function userRoutes(app) {
     return { user: publicUser(created.user), invited: true, emailSent: isEmailConfigured() };
   });
 
+  // Admin sends a password reset link to a user.
+  app.post('/api/users/:id/reset-password', async (request) => {
+    adminOnly(request.user);
+    if (!isUuid(request.params.id)) notFound();
+    const found = await db.query('select * from users where id = $1 and school_id = $2', [request.params.id, request.user.schoolId]);
+    if (!found.rowCount) notFound();
+    const target = found.rows[0];
+    if (target.status !== 'active') bad('That account is disabled.');
+
+    await db.query('delete from auth_tokens where user_id = $1 and purpose = $2', [target.id, 'password_reset']);
+    const raw = randomBytes(32).toString('hex');
+    await db.query(
+      `insert into auth_tokens (user_id, purpose, token_hash, expires_at)
+       values ($1, 'password_reset', $2, now() + interval '1 hour')`,
+      [target.id, hashToken(raw)]
+    );
+
+    let emailSent = false;
+    if (isEmailConfigured()) {
+      const base = (process.env.APP_URL || String(process.env.ALLOWED_ORIGIN || '').split(',')[0] || 'http://localhost:3000').replace(/\/$/, '');
+      const link = `${base}/reset-password?token=${raw}`;
+      const result = await sendEmail({
+        to: target.email,
+        subject: 'Reset your Somo password',
+        html: `<p>An administrator asked to reset your password.</p><p><a href="${link}">Choose a new password</a></p><p>This link expires in one hour.</p>`,
+        text: `Reset your password: ${link}\n\nExpires in one hour.`,
+      });
+      emailSent = !result.error;
+    }
+
+    await audit(db, {
+      schoolId: request.user.schoolId,
+      actorId: request.user.id,
+      action: 'user.reset_password',
+      table: 'users',
+      rowId: target.id,
+      ip: request.ip,
+    });
+
+    return { ok: true, emailSent };
+  });
+
   app.patch('/api/users/:id', async (request) => {
     adminOnly(request.user);
     if (!isUuid(request.params.id)) notFound();

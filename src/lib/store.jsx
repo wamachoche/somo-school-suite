@@ -720,6 +720,17 @@ export function StoreProvider({ children }) {
           return e.message || 'Could not send the invite.';
         }
       },
+      resetUserPassword: async (id) => {
+        if (session?.demo) {
+          return null;
+        }
+        try {
+          await apiRequest(`/api/users/${id}/reset-password`, { method: 'POST' });
+          return null;
+        } catch (e) {
+          return e.message || 'Could not send the reset link.';
+        }
+      },
       deleteUser: async (id) => {
         if (session?.demo) {
           patch((d) => ({ ...d, users: (d.users || []).filter((u) => u.id !== id) }));

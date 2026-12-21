@@ -24,7 +24,7 @@ const ROLE_LABELS = {
 const blank = { email: '', password: '', name: '', role: 'teacher', learnerId: '' };
 
 export default function Users() {
-  const { data, session, addUser, inviteUser, updateUser, deleteUser } = useStore();
+  const { data, session, addUser, inviteUser, resetUserPassword, updateUser, deleteUser } = useStore();
   const role = session?.role || 'admin';
   const canEdit = role === 'admin' || role === 'school_admin' || role === 'super_admin';
   const [q, setQ] = useState('');
@@ -90,6 +90,12 @@ export default function Users() {
     setModal(null);
   };
 
+  const resetPw = async (u) => {
+    const err = await resetUserPassword(u.id);
+    if (err) { say(err); return; }
+    say('Reset link sent by email.');
+  };
+
   const remove = async (u) => {
     if (window.confirm(`Disable ${u.name || u.email}?`)) {
       const err = await deleteUser(u.id);
@@ -140,6 +146,7 @@ export default function Users() {
                     <td data-label="Linked learner">{u.learnerName || '–'}</td>
                     <td data-label="Actions">
                       <div className="actions">
+                        {canEdit && <button className="btn btn-sm" onClick={() => resetPw(u)}>Reset password</button>}
                         {canEdit && <button className="btn btn-sm" onClick={() => toggleStatus(u)}>{u.status === 'active' ? 'Disable' : 'Enable'}</button>}
                         {canEdit && <button className="btn btn-sm btn-danger" onClick={() => remove(u)}>Remove</button>}
                       </div>
