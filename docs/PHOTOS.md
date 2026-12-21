@@ -17,6 +17,20 @@ redeploy. If the file is missing or fails to load, the illustration stays.
 | `step-home.jpg` | How it works, step 03 | A parent reading results on a phone | about 380 × 150 px |
 | `campus.jpg` | Wide banner above the final call to action | A school campus on an ordinary day | about 1100 × 340 px, wide crop |
 
+## Photos installed now
+
+| File | What it shows |
+| --- | --- |
+| `hero.jpg` | An empty classroom with a green chalkboard and wooden desks |
+| `step-setup.jpg` | A school building with open balconies around a courtyard tree |
+| `step-marks.jpg` | Marked exam papers with scores written in red pen |
+| `step-home.jpg` | Graduates throwing their caps into the air at sunset |
+| `campus.jpg` | A school lawn with picnic tables beside brick buildings |
+
+These were supplied by the site owner and cropped to fit. Confirm that the
+school has the right to publish each one before the site goes to customers.
+The photos are not of Somo customers, so the page must not suggest they are.
+
 ## Rules for the photos
 
 - **Use your own photos, or ones you have written permission to publish.** Do not

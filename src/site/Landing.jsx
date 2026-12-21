@@ -284,7 +284,7 @@ function HeroArt() {
       <PhotoFrame
         name="hero"
         scene="classroom"
-        alt="Learners and a teacher in a classroom"
+        alt="An empty classroom with a green chalkboard and wooden desks"
         className="photo-hero"
       />
     </div>
@@ -554,7 +554,7 @@ export default function Landing() {
                 <PhotoFrame
                   name="step-setup"
                   scene="office"
-                  alt="A teacher setting up the school records at a desk"
+                  alt="A school building with open balconies around a courtyard tree"
                   className="photo-step"
                 />
                 <span className="big">01</span>
@@ -568,7 +568,7 @@ export default function Landing() {
                 <PhotoFrame
                   name="step-marks"
                   scene="marks"
-                  alt="A teacher entering marks into a class grid"
+                  alt="Marked exam papers with scores written in red pen"
                   className="photo-step"
                 />
                 <span className="big">02</span>
@@ -582,7 +582,7 @@ export default function Landing() {
                 <PhotoFrame
                   name="step-home"
                   scene="phone"
-                  alt="A parent checking a report card on a phone"
+                  alt="Graduates throwing their caps into the air at sunset"
                   className="photo-step"
                 />
                 <span className="big">03</span>
@@ -675,7 +675,7 @@ export default function Landing() {
             <PhotoFrame
               name="campus"
               scene="campus"
-              alt="A school campus on an ordinary term day"
+              alt="A school lawn with picnic tables beside brick buildings"
               caption="Built around the school day"
               className="photo-banner"
             />
