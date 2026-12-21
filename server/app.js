@@ -6,38 +6,13 @@ import rateLimit from '@fastify/rate-limit';
 import { AccessError } from './access.js';
 import { AppError } from './errors.js';
 import { loadLinks, requireCsrf, sessionCookieName, userFromToken } from './auth.js';
+import { allowedOrigins, checkOrigin, requireJson } from './origin.js';
 import { publicRoutes, sessionRoutes } from './routes/auth.js';
 import learnerRoutes from './routes/learners.js';
 import markRoutes from './routes/marks.js';
 import feeRoutes from './routes/fees.js';
 import schoolRoutes from './routes/school.js';
 import subjectRoutes from './routes/subjects.js';
-
-const allowedOrigins = () =>
-  (process.env.ALLOWED_ORIGIN || '')
-    .split(',')
-    .map((value) => value.trim())
-    .filter(Boolean);
-
-// A write must come from the school's own site. Some tools send no Origin
-// header, so the CSRF token is still the main check.
-function checkOrigin(request) {
-  const origin = request.headers.origin;
-  if (!origin) return;
-  const allowed = allowedOrigins();
-  if (allowed.length) {
-    if (!allowed.includes(origin)) {
-      throw new AppError(403, 'origin', 'That request came from another site.');
-    }
-    return;
-  }
-  try {
-    if (new URL(origin).host === request.headers.host) return;
-  } catch {
-    /* fall through */
-  }
-  throw new AppError(403, 'origin', 'That request came from another site.');
-}
 
 export async function buildApp({ db, logger = false } = {}) {
   if (!db) throw new Error('buildApp needs a database pool.');
@@ -54,11 +29,23 @@ export async function buildApp({ db, logger = false } = {}) {
       allowedHeaders: ['content-type', 'x-csrf-token'],
     });
   }
-  await app.register(rateLimit, { global: false, max: 300, timeWindow: '1 minute' });
+  // Every route is limited per IP. The tests call many routes from one address,
+  // so the global limit is off there and the route limits still apply.
+  await app.register(rateLimit, {
+    global: process.env.NODE_ENV !== 'test',
+    max: Number(process.env.RATE_LIMIT_MAX) || 300,
+    timeWindow: '1 minute',
+    allowList: (request) => request.url === '/api/health',
+  });
 
   app.addHook('onSend', async (request, reply, payload) => {
     reply.header('x-content-type-options', 'nosniff');
+    reply.header('x-frame-options', 'DENY');
     reply.header('referrer-policy', 'no-referrer');
+    reply.header(
+      'permissions-policy',
+      'camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()'
+    );
     reply.header('cache-control', 'no-store');
     if (process.env.NODE_ENV === 'production') {
       reply.header('strict-transport-security', 'max-age=63072000; includeSubDomains');
@@ -109,6 +96,7 @@ export async function buildApp({ db, logger = false } = {}) {
       request.links = await loadLinks(db, user);
       if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
         requireCsrf(request);
+        requireJson(request);
         checkOrigin(request);
       }
     });

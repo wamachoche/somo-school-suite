@@ -143,6 +143,28 @@ export default async function schoolRoutes(app) {
     return { ok: true };
   });
 
+  // Login-abuse monitoring for the school admin. Counts only, no addresses,
+  // so a stolen response never lists which emails exist.
+  app.get('/api/security/summary', async (request) => {
+    assertAuditLogRead(request.user);
+    const rows = await db.query(
+      `select action, count(*)::int as n
+         from audit_log
+        where school_id = $1
+          and at > now() - interval '24 hours'
+          and action in ('auth.login', 'auth.login_failed', 'auth.password_change')
+        group by action`,
+      [request.user.schoolId]
+    );
+    const counts = Object.fromEntries(rows.rows.map((r) => [r.action, r.n]));
+    return {
+      window: '24 hours',
+      logins: counts['auth.login'] || 0,
+      failedLogins: counts['auth.login_failed'] || 0,
+      passwordChanges: counts['auth.password_change'] || 0,
+    };
+  });
+
   app.get('/api/audit', async (request) => {
     assertAuditLogRead(request.user);
     const limit = Math.min(200, Math.max(1, Number(request.query?.limit) || 50));

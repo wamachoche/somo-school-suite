@@ -76,6 +76,8 @@ export function validatePayment({ amount, balance, ref, existingRefs = [] }) {
     return 'Enter the amount paid.';
   }
   if (n <= 0) return 'The amount must be more than zero.';
+  // Money is stored as whole shillings, so a fraction is a typing mistake.
+  if (!Number.isInteger(n)) return 'The amount must be whole shillings.';
   if (!Number.isFinite(Number(balance))) return 'This invoice has no balance to pay.';
   if (n > Number(balance)) {
     return `The amount is more than the balance of ${fmt(balance)}.`;

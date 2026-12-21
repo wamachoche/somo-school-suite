@@ -3,18 +3,24 @@
 // Passwords are stored only as a bcrypt hash (cost 12). A session is a random
 // token in an HttpOnly cookie. The database holds only a SHA-256 of the token,
 // so a copy of the database cannot be used to sign in.
+//
+// A session ends at expires_at (8 hours after sign-in) or after 30 minutes
+// without a request, whichever comes first. Signing in again, changing the
+// password or signing out ends the old session row.
 import bcrypt from 'bcryptjs';
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import { AppError } from './errors.js';
 
 const BCRYPT_ROUNDS = 12;
 const SESSION_HOURS = 8;
+const SESSION_IDLE_MINUTES = Number(process.env.SESSION_IDLE_MINUTES) || 30;
 const isProduction = () => process.env.NODE_ENV === 'production';
 
 // __Host- needs HTTPS, so the local server uses a plain name.
 export const sessionCookieName = () => (isProduction() ? '__Host-somo' : 'somo_session');
 export const csrfCookieName = 'somo_csrf';
 export const sessionSeconds = SESSION_HOURS * 3600;
+export const sessionIdleSeconds = SESSION_IDLE_MINUTES * 60;
 
 export const hashPassword = (password) => bcrypt.hash(password, BCRYPT_ROUNDS);
 export const verifyPassword = (password, hash) => bcrypt.compare(password, hash);
@@ -42,30 +48,38 @@ export function sameToken(a, b) {
   return timingSafeEqual(left, right);
 }
 
-export function setAuthCookies(reply, token, csrf) {
+function cookieBase() {
   const secure = isProduction();
   // Cross-site hosting (site and API on different domains) needs 'none'.
   const sameSite = isProduction() ? 'none' : 'lax';
+  return { secure, sameSite, path: '/' };
+}
+
+// A CSRF token before sign-in, so login and register also need one.
+export function setCsrfCookie(reply, csrf, maxAge = 3600) {
+  reply.setCookie(csrfCookieName, csrf, {
+    ...cookieBase(),
+    httpOnly: false,
+    maxAge,
+  });
+}
+
+export function setAuthCookies(reply, token, csrf) {
+  const base = cookieBase();
   reply.setCookie(sessionCookieName(), token, {
+    ...base,
     httpOnly: true,
-    secure,
-    sameSite,
-    path: '/',
     maxAge: sessionSeconds,
   });
   reply.setCookie(csrfCookieName, csrf, {
+    ...base,
     httpOnly: false,
-    secure,
-    sameSite,
-    path: '/',
     maxAge: sessionSeconds,
   });
 }
 
 export function clearAuthCookies(reply) {
-  const secure = isProduction();
-  const sameSite = isProduction() ? 'none' : 'lax';
-  const base = { secure, sameSite, path: '/', maxAge: 0 };
+  const base = { ...cookieBase(), maxAge: 0 };
   reply.clearCookie(sessionCookieName(), { ...base, httpOnly: true });
   reply.clearCookie(csrfCookieName, { ...base, httpOnly: false });
 }
@@ -74,9 +88,9 @@ export function clearAuthCookies(reply) {
 export async function createSession(db, userId, { ip = '', userAgent = '' } = {}) {
   const token = newToken();
   await db.query(
-    `insert into sessions (user_id, token_hash, expires_at, ip, user_agent)
-     values ($1, $2, now() + ($3 || ' hours')::interval, $4, $5)`,
-    [userId, hashToken(token), String(SESSION_HOURS), ip.slice(0, 90), userAgent.slice(0, 200)]
+    `insert into sessions (user_id, token_hash, expires_at, last_seen_at, ip, user_agent)
+     values ($1, $2, now() + ($3 || ' hours')::interval, now(), $4, $5)`,
+    [userId, hashToken(token), String(SESSION_HOURS), String(ip).slice(0, 90), String(userAgent).slice(0, 200)]
   );
   // Tidy old rows now and then, so the table does not grow without end.
   await db.query('delete from sessions where expires_at < now()').catch(() => {});
@@ -86,6 +100,12 @@ export async function createSession(db, userId, { ip = '', userAgent = '' } = {}
 export async function destroySession(db, token) {
   if (!token) return;
   await db.query('delete from sessions where token_hash = $1', [hashToken(token)]);
+}
+
+// End every session of one user. Used on a new sign-in and on a password change.
+export async function revokeSessions(db, userId) {
+  if (!userId) return;
+  await db.query('delete from sessions where user_id = $1', [userId]);
 }
 
 // Returns the signed-in user, or null.
@@ -98,11 +118,14 @@ export async function userFromToken(db, token) {
        join users u on u.id = s.user_id
       where s.token_hash = $1
         and s.expires_at > now()
+        and s.last_seen_at > now() - ($2 || ' minutes')::interval
         and u.status = 'active'
       limit 1`,
-    [hashToken(token)]
+    [hashToken(token), String(SESSION_IDLE_MINUTES)]
   );
   if (!rows.length) return null;
+  // Keep the idle window open while the user is active.
+  await db.query('update sessions set last_seen_at = now() where id = $1', [rows[0].session_id]).catch(() => {});
   return {
     id: rows[0].id,
     schoolId: rows[0].school_id,

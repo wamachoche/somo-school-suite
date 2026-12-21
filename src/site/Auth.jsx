@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store.jsx';
-import { apiRequest, setCsrfToken } from '../lib/api.js';
+import { apiRequest, ensureCsrf, setCsrfToken, setDemoMode } from '../lib/api.js';
 
 const DEMO_ROLES = [
   { id: 'admin', name: 'School admin', note: 'Full workspace' },
@@ -23,6 +23,11 @@ export default function Auth({ mode }) {
   const [busy, setBusy] = useState(false);
 
   const isRegister = mode === 'register';
+
+  // The login and register forms need a CSRF token before the first write.
+  useEffect(() => {
+    ensureCsrf().catch(() => {});
+  }, []);
 
   const openDemo = (role) => {
     startDemo(role);
@@ -55,6 +60,9 @@ export default function Auth({ mode }) {
     setError('');
     setBusy(true);
     try {
+      // This form is for a real account. Leave any browser-only demo first.
+      setDemoMode(false);
+      await ensureCsrf();
       if (isRegister) {
         const res = await apiRequest('/api/auth/register', {
           method: 'POST',
@@ -131,11 +139,11 @@ export default function Auth({ mode }) {
             </button>
           </div>
 
-          <h2>{isRegister ? 'Register a school' : 'Open the demo'}</h2>
+          <h2>{isRegister ? 'Register a school' : 'Try the demo'}</h2>
           <p className="lead">
             {isRegister
               ? 'Create a real school account. You can invite teachers right after.'
-              : 'Pick a role and step straight into the sample school. No password needed.'}
+              : 'Pick a role to open the sample school. It runs in this browser only and needs no password.'}
           </p>
 
           {error && (
@@ -171,6 +179,11 @@ export default function Auth({ mode }) {
 
               <p className="auth-divider">
                 <span>Or sign in to a real school account</span>
+              </p>
+              <p className="demo-note" style={{ marginTop: 0 }}>
+                The form below signs in to a real account on our server. Demo
+                roles never use these fields, so no demo email or password is
+                needed above.
               </p>
             </>
           )}

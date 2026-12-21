@@ -21,7 +21,7 @@ const ROLE_OPTIONS = [
 ];
 
 export default function Dashboard() {
-  const { data, session, signIn, signOut } = useStore();
+  const { data, session, signIn, signOut, resetDemo } = useStore();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
@@ -124,6 +124,20 @@ export default function Dashboard() {
               Sign out
             </button>
           </div>
+          {session?.demo && (
+            <div className="side-actions" style={{ marginTop: '0.4rem' }}>
+              <button
+                className="btn btn-sm"
+                type="button"
+                onClick={() => {
+                  resetDemo();
+                  navigate('/app');
+                }}
+              >
+                Reset demo data
+              </button>
+            </div>
+          )}
         </div>
       </aside>
 

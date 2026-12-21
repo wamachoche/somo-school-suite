@@ -1,7 +1,8 @@
 # Somo backend — runbook
 
-Status: the API is built and tested against a real Postgres. The website still
-reads its demo data from `localStorage`. The API is not deployed yet.
+Status: the API is built and tested against a real Postgres. The public demo
+runs in the browser only; a real school account uses this API. The API is not
+deployed yet.
 
 Read [BACKEND-PLAN.md](BACKEND-PLAN.md) for the design. This page is how to run
 what exists.
@@ -17,7 +18,7 @@ what exists.
 | Routes: auth, learners, marks, fees, school, notices, audit | `server/routes/*.js` |
 | API server | `server/app.js`, `server/index.js` |
 | Local Postgres from npm, no system install | `scripts/dev-db.mjs` |
-| Tests: 15 API tests, 21 access tests, 8 rule tests | `tests/` |
+| Tests: API, access, rules, security and hardening tests | `tests/` |
 
 ## Run it on your machine
 
@@ -47,6 +48,9 @@ curl http://localhost:8080/api/health
 | `NODE_ENV` | hosted | `production` turns on the `__Host-` cookie and HSTS. |
 | `ALLOWED_ORIGIN` | hosted | The site that may call the API, for example `https://somo.example.org`. Comma-separated. |
 | `LOGIN_RATE_MAX` | no | Sign-in tries per minute per IP. Default 10. |
+| `RATE_LIMIT_MAX` | no | Requests per minute per IP on every route. Default 300. |
+| `SESSION_IDLE_MINUTES` | no | Minutes without a request before the session ends. Default 30. |
+| `LOG_LEVEL` | no | `info` in production, `debug` otherwise. |
 
 No secret is stored in the repository. Put these values in the host's own
 environment settings.
@@ -58,6 +62,7 @@ All routes return JSON. An error looks like
 
 | Method and path | Who | Notes |
 |---|---|---|
+| `GET /api/auth/csrf` | public | A token for the login and register forms. Sets the `somo_csrf` cookie. |
 | `POST /api/auth/register` | public | New school, admin, classes, subjects, terms. Sets the session cookie. |
 | `POST /api/auth/login` | public | Rate limited. Locks an account for 15 minutes after 5 wrong tries. |
 | `POST /api/auth/logout` | signed in | Deletes the session. |
@@ -123,8 +128,9 @@ notices go only to their audience; and the audit log cannot be edited.
 
 ## Not built yet
 
-- The website does not call the API. `src/lib/store.jsx` still uses
-  `localStorage`. Wiring it is the next step.
+- The public demo still uses in-memory sample data on purpose. Only login and
+  registration call the API; the dashboard screens are not wired to the real
+  school records yet.
 - Staff invites by email and password reset by email need an email sender.
 - Sessions are cleaned when someone signs in. A scheduled delete is better.
 - Backups, monitoring and the import of the demo data are not done.

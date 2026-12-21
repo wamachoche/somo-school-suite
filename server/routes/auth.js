@@ -1,20 +1,28 @@
 // Sign-in routes. Passwords are hashed with bcrypt before they touch the
 // database, and the session lives in an HttpOnly cookie.
+//
+// Every write here, including login and register, needs a CSRF token and a
+// request from the school's own site.
 import { randomBytes } from 'node:crypto';
 import { AppError, bad, conflict } from '../errors.js';
 import {
   burnPasswordTime,
   clearAuthCookies,
   createSession,
+  csrfCookieName,
   destroySession,
   hashPassword,
+  hashToken,
+  requireCsrf,
+  revokeSessions,
   sessionCookieName,
   setAuthCookies,
+  setCsrfCookie,
   verifyPassword,
 } from '../auth.js';
+import { checkOrigin, requireJson } from '../origin.js';
 import { tx } from '../db.js';
 import { seedSchool } from '../seed.js';
-import { csrfCookieName } from '../auth.js';
 import { audit } from '../audit.js';
 import { makeSchoolCode } from '../../src/lib/rules.js';
 import { requiredText, text } from '../util.js';
@@ -59,104 +67,161 @@ async function uniqueCode(client, name) {
   throw conflict('Could not make a school code. Try another school name.');
 }
 
+// A login failure never says whether the email is registered. The server log
+// keeps only a short hash of the email, never the address.
+async function logLoginFailure(db, request, email, userId = null, schoolId = null) {
+  request.log.warn(
+    { event: 'login_failed', ip: request.ip, emailHash: hashToken(email).slice(0, 16) },
+    'login failed'
+  );
+  if (!userId) return;
+  await audit(db, {
+    schoolId,
+    actorId: userId,
+    action: 'auth.login_failed',
+    table: 'users',
+    rowId: userId,
+    ip: request.ip,
+  }).catch(() => {});
+}
+
 export async function publicRoutes(app) {
   const db = app.db;
   // The tests raise the limit, so one file can try many sign-ins.
   const max = Number(process.env.LOGIN_RATE_MAX) || 10;
   const limited = { config: { rateLimit: { max, timeWindow: '1 minute' } } };
 
-  // A new school, its first admin, classes, subjects and terms.
-  app.post('/api/auth/register', limited, async (request, reply) => {
-    const body = request.body || {};
-    const schoolName = requiredText(body.schoolName, 'school name', 120);
-    const county = requiredText(body.county, 'county', 80);
-    const email = cleanEmail(body.email);
-    const password = cleanPassword(body.password);
-    const hash = await hashPassword(password);
+  // A token for the login and register forms. No session is needed. The limit
+  // stops a script from filling the cookie jar with endless tokens.
+  app.get(
+    '/api/auth/csrf',
+    { config: { rateLimit: { max: 60, timeWindow: '1 minute' } } },
+    async (request, reply) => {
+      const csrf = randomBytes(32).toString('hex');
+      setCsrfCookie(reply, csrf);
+      return { csrf };
+    }
+  );
 
-    const created = await tx(db, async (client) => {
-      const taken = await client.query('select 1 from users where lower(email) = lower($1)', [email]);
-      if (taken.rowCount) conflict('An account with that email already exists. Sign in instead.');
-      const code = await uniqueCode(client, schoolName);
-      const school = await seedSchool(client, { name: schoolName, county, code });
-      const user = await client.query(
-        `insert into users (school_id, email, password_hash, role, name)
-         values ($1, $2, $3, 'admin', $4) returning *`,
-        [school.id, email, hash, schoolName]
-      );
-      await audit(client, {
-        schoolId: school.id,
-        actorId: user.rows[0].id,
-        action: 'school.register',
-        table: 'schools',
-        rowId: school.id,
-        after: { name: schoolName, county, code },
+  // A new school, its first admin, classes, subjects and terms.
+  app.post(
+    '/api/auth/register',
+    {
+      ...limited,
+      preHandler: async (request) => {
+        requireJson(request);
+        requireCsrf(request);
+        checkOrigin(request);
+      },
+    },
+    async (request, reply) => {
+      const body = request.body || {};
+      const schoolName = requiredText(body.schoolName, 'school name', 120);
+      const county = requiredText(body.county, 'county', 80);
+      const email = cleanEmail(body.email);
+      const password = cleanPassword(body.password);
+      const hash = await hashPassword(password);
+
+      const created = await tx(db, async (client) => {
+        const taken = await client.query('select 1 from users where lower(email) = lower($1)', [email]);
+        if (taken.rowCount) conflict('An account with that email already exists. Sign in instead.');
+        const code = await uniqueCode(client, schoolName);
+        const school = await seedSchool(client, { name: schoolName, county, code });
+        const user = await client.query(
+          `insert into users (school_id, email, password_hash, role, name)
+           values ($1, $2, $3, 'admin', $4) returning *`,
+          [school.id, email, hash, schoolName]
+        );
+        await audit(client, {
+          schoolId: school.id,
+          actorId: user.rows[0].id,
+          action: 'school.register',
+          table: 'schools',
+          rowId: school.id,
+          after: { name: schoolName, county, code },
+          ip: request.ip,
+        });
+        return { school, user: user.rows[0] };
+      });
+
+      const token = await createSession(db, created.user.id, {
+        ip: request.ip,
+        userAgent: request.headers['user-agent'] || '',
+      });
+      const csrf = randomBytes(32).toString('hex');
+      setAuthCookies(reply, token, csrf);
+      return { user: publicUser(created.user), school: publicSchool(created.school), csrf };
+    }
+  );
+
+  app.post(
+    '/api/auth/login',
+    {
+      ...limited,
+      preHandler: async (request) => {
+        requireJson(request);
+        requireCsrf(request);
+        checkOrigin(request);
+      },
+    },
+    async (request, reply) => {
+      const email = text(request.body?.email, 200).toLowerCase();
+      const password = String(request.body?.password ?? '');
+      if (!email || !password) bad('Enter your email and password.');
+
+      const { rows } = await db.query('select * from users where lower(email) = lower($1) limit 1', [
+        email,
+      ]);
+      const user = rows[0];
+
+      if (!user) {
+        await burnPasswordTime(password);
+        await logLoginFailure(db, request, email);
+        throw new AppError(401, 'bad_credentials', 'Email or password is not correct.');
+      }
+      if (user.status !== 'active') {
+        throw new AppError(403, 'disabled', 'This account is disabled. Ask the school admin.');
+      }
+      if (user.locked_until && new Date(user.locked_until) > new Date()) {
+        throw new AppError(429, 'locked', 'Too many tries. Wait 15 minutes, then try again.');
+      }
+
+      const ok = await verifyPassword(password, user.password_hash);
+      if (!ok) {
+        await db.query(
+          `update users set
+             failed_logins = case when failed_logins + 1 >= 5 then 0 else failed_logins + 1 end,
+             locked_until = case when failed_logins + 1 >= 5 then now() + interval '15 minutes' else locked_until end
+           where id = $1`,
+          [user.id]
+        );
+        await logLoginFailure(db, request, email, user.id, user.school_id);
+        throw new AppError(401, 'bad_credentials', 'Email or password is not correct.');
+      }
+
+      await db.query('update users set failed_logins = 0, locked_until = null where id = $1', [user.id]);
+      // A new sign-in ends every older session of this account. This rotates
+      // the session identifier and stops a copied cookie from working on.
+      await revokeSessions(db, user.id);
+      const token = await createSession(db, user.id, {
+        ip: request.ip,
+        userAgent: request.headers['user-agent'] || '',
+      });
+      const csrf = randomBytes(32).toString('hex');
+      setAuthCookies(reply, token, csrf);
+      await audit(db, {
+        schoolId: user.school_id,
+        actorId: user.id,
+        action: 'auth.login',
+        table: 'users',
+        rowId: user.id,
         ip: request.ip,
       });
-      return { school, user: user.rows[0] };
-    });
 
-    const token = await createSession(db, created.user.id, {
-      ip: request.ip,
-      userAgent: request.headers['user-agent'] || '',
-    });
-    const csrf = randomBytes(32).toString('hex');
-    setAuthCookies(reply, token, csrf);
-    return { user: publicUser(created.user), school: publicSchool(created.school), csrf };
-  });
-
-  app.post('/api/auth/login', limited, async (request, reply) => {
-    const email = text(request.body?.email, 200).toLowerCase();
-    const password = String(request.body?.password ?? '');
-    if (!email || !password) bad('Enter your email and password.');
-
-    const { rows } = await db.query('select * from users where lower(email) = lower($1) limit 1', [
-      email,
-    ]);
-    const user = rows[0];
-
-    if (!user) {
-      await burnPasswordTime(password);
-      throw new AppError(401, 'bad_credentials', 'Email or password is not correct.');
+      const school = await db.query('select * from schools where id = $1', [user.school_id]);
+      return { user: publicUser(user), school: publicSchool(school.rows[0]), csrf };
     }
-    if (user.status !== 'active') {
-      throw new AppError(403, 'disabled', 'This account is disabled. Ask the school admin.');
-    }
-    if (user.locked_until && new Date(user.locked_until) > new Date()) {
-      throw new AppError(429, 'locked', 'Too many tries. Wait 15 minutes, then try again.');
-    }
-
-    const ok = await verifyPassword(password, user.password_hash);
-    if (!ok) {
-      await db.query(
-        `update users set
-           failed_logins = case when failed_logins + 1 >= 5 then 0 else failed_logins + 1 end,
-           locked_until = case when failed_logins + 1 >= 5 then now() + interval '15 minutes' else locked_until end
-         where id = $1`,
-        [user.id]
-      );
-      throw new AppError(401, 'bad_credentials', 'Email or password is not correct.');
-    }
-
-    await db.query('update users set failed_logins = 0, locked_until = null where id = $1', [user.id]);
-    const token = await createSession(db, user.id, {
-      ip: request.ip,
-      userAgent: request.headers['user-agent'] || '',
-    });
-    const csrf = randomBytes(32).toString('hex');
-    setAuthCookies(reply, token, csrf);
-    await audit(db, {
-      schoolId: user.school_id,
-      actorId: user.id,
-      action: 'auth.login',
-      table: 'users',
-      rowId: user.id,
-      ip: request.ip,
-    });
-
-    const school = await db.query('select * from schools where id = $1', [user.school_id]);
-    return { user: publicUser(user), school: publicSchool(school.rows[0]), csrf };
-  });
+  );
 }
 
 export async function sessionRoutes(app) {
@@ -177,8 +242,52 @@ export async function sessionRoutes(app) {
     return { ok: true };
   });
 
+  // Change the password of the signed-in account. Every old session ends,
+  // then this browser gets a fresh one.
+  app.post('/api/auth/password', async (request, reply) => {
+    const body = request.body || {};
+    const current = String(body.currentPassword ?? '');
+    const next = cleanPassword(body.password);
+    if (current === next) bad('Choose a password you have not used here before.', 'same_password');
+
+    const { rows } = await db.query('select password_hash from users where id = $1', [
+      request.user.id,
+    ]);
+    if (!rows.length) {
+      throw new AppError(401, 'not_signed_in', 'Sign in again to continue.');
+    }
+    const ok = await verifyPassword(current, rows[0].password_hash);
+    if (!ok) throw new AppError(403, 'bad_password', 'The current password is not correct.');
+
+    const hash = await hashPassword(next);
+    await db.query(
+      'update users set password_hash = $1, failed_logins = 0, locked_until = null where id = $2',
+      [hash, request.user.id]
+    );
+    await revokeSessions(db, request.user.id);
+    const token = await createSession(db, request.user.id, {
+      ip: request.ip,
+      userAgent: request.headers['user-agent'] || '',
+    });
+    const csrf = randomBytes(32).toString('hex');
+    setAuthCookies(reply, token, csrf);
+    await audit(db, {
+      schoolId: request.user.schoolId,
+      actorId: request.user.id,
+      action: 'auth.password_change',
+      table: 'users',
+      rowId: request.user.id,
+      ip: request.ip,
+    });
+    return { ok: true, csrf };
+  });
+
   app.get('/api/auth/me', async (request) => {
     const school = await db.query('select * from schools where id = $1', [request.user.schoolId]);
-    return { user: request.user, school: publicSchool(school.rows[0]), csrf: request.cookies?.[csrfCookieName] || '' };
+    return {
+      user: request.user,
+      school: publicSchool(school.rows[0]),
+      csrf: request.cookies?.[csrfCookieName] || '',
+    };
   });
 }

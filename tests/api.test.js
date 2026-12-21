@@ -16,30 +16,44 @@ let handle;
 const PASSWORD = 'demo12345';
 const YEAR_TWO = String(new Date().getFullYear()).slice(2);
 
+function rememberCookies(state, raw) {
+  const lines = Array.isArray(raw) ? raw : raw ? [raw] : [];
+  for (const line of lines) {
+    const [pair, ...attrs] = line.split(';');
+    const at = pair.indexOf('=');
+    const name = pair.slice(0, at);
+    const value = decodeURIComponent(pair.slice(at + 1));
+    const expired = attrs.some((a) => /max-age=0/i.test(a.trim()));
+    if (expired) state.cookies.delete(name);
+    else state.cookies.set(name, value);
+  }
+  state.csrf = state.cookies.get('somo_csrf') || '';
+  state.lastSetCookie = raw;
+}
+
 function newClient() {
   const state = { cookies: new Map(), csrf: '' };
   return {
     state,
     async req(method, url, payload, options = {}) {
+      const preAuth =
+        !['GET', 'HEAD'].includes(method) && /^\/api\/auth\/(login|register)$/.test(url);
+      // Login and register need a CSRF token too. Fetch one first, as the
+      // browser does, unless the test turns CSRF off on purpose.
+      if (preAuth && !state.csrf && options.csrf !== false) {
+        const pre = await app.inject({ method: 'GET', url: '/api/auth/csrf', headers: {} });
+        rememberCookies(state, pre.headers['set-cookie']);
+      }
+
       const cookie = [...state.cookies].map(([name, value]) => `${name}=${value}`).join('; ');
       const headers = {};
       if (cookie) headers.cookie = cookie;
       if (state.csrf && options.csrf !== false) headers['x-csrf-token'] = state.csrf;
+      if (options.origin) headers.origin = options.origin;
+      if (options.contentType) headers['content-type'] = options.contentType;
 
       const res = await app.inject({ method, url, payload, headers });
-      const raw = res.headers['set-cookie'];
-      const lines = Array.isArray(raw) ? raw : raw ? [raw] : [];
-      for (const line of lines) {
-        const [pair, ...attrs] = line.split(';');
-        const at = pair.indexOf('=');
-        const name = pair.slice(0, at);
-        const value = decodeURIComponent(pair.slice(at + 1));
-        const expired = attrs.some((a) => /max-age=0/i.test(a.trim()));
-        if (expired) state.cookies.delete(name);
-        else state.cookies.set(name, value);
-      }
-      state.csrf = state.cookies.get('somo_csrf') || '';
-      state.lastSetCookie = raw;
+      rememberCookies(state, res.headers['set-cookie']);
 
       let body = null;
       try {
@@ -47,7 +61,7 @@ function newClient() {
       } catch {
         body = res.body;
       }
-      return { status: res.statusCode, body, headers: res.headers, rawCookie: raw };
+      return { status: res.statusCode, body, headers: res.headers, rawCookie: res.headers['set-cookie'] };
     },
     get(url, options) {
       return this.req('GET', url, undefined, options);

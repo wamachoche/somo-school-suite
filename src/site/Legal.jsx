@@ -148,15 +148,24 @@ function Security() {
       <h2>Passwords and sessions</h2>
       <p>
         Real passwords are stored only as a slow hash (bcrypt). A sign-in sets an
-        HttpOnly session cookie that expires after 8 hours. Write requests also
-        need a CSRF token, and the server checks the request origin.
+        HttpOnly, Secure cookie. It ends after 8 hours, or after 30 minutes with
+        no activity. A new sign-in, a password change or signing out ends the
+        older sessions. Five wrong passwords lock the account for 15 minutes.
+      </p>
+      <p>
+        Every write, including sign-in and registration, needs a CSRF token and a
+        request from this site. The server records sign-ins, password changes,
+        learner changes, mark changes, payments and notices in an append-only
+        audit log that the school admin can read.
       </p>
 
       <h2>Who can see what</h2>
       <p>
-        The server checks the role on every request. Admins see the whole
-        school, teachers see their school’s learners and classes, learners see
-        their own records, and parents see only their linked learners.
+        The server checks the school and the role on every request, not only in
+        the browser. Admins see the whole school, teachers see the learners in
+        the classes they teach, learners see their own records, and parents see
+        only their linked learners. A record from another school or another
+        class is not found.
       </p>
 
       <h2>Export and deletion</h2>
@@ -169,8 +178,9 @@ function Security() {
       <h2>What we do not claim</h2>
       <p>
         We do not claim a certification, an audit or a guaranteed backup
-        schedule on this page. If you need a specific control for your school,
-        ask us and we will tell you what is in place.
+        schedule on this page. Keep your own copy of records you cannot lose.
+        If you need a specific control for your school, ask us and we will tell
+        you what is in place.
       </p>
 
       <h2>Report a problem</h2>

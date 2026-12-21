@@ -25,14 +25,10 @@ npm run build   # dist/
 npm test        # rules and validation tests
 ```
 
-## Audit
+## Security
 
-Read [docs/AUDIT.md](docs/AUDIT.md) for the full audit: confirmed bugs, fixes,
-security assessment, missing modules, known limits and the production checklist.
-
-Read [docs/BACKEND-PLAN.md](docs/BACKEND-PLAN.md) for the plan to add the missing
-backend: real sign-in with hashed passwords, server-side role checks, one shared
-school database, the API map, work phases, effort and running cost.
+Read [docs/SECURITY.md](docs/SECURITY.md) for the controls that are in place and
+the items that are still open.
 
 Roles: the admin sees every page. The teacher sees learners, academics, reports,
 timetable and notices. The parent sees one learner, report cards, fees and
@@ -41,9 +37,10 @@ guards check these rules on every page, not only in the sidebar.
 
 ## How it works
 
-- React 18, Vite 5 and React Router 6.
-- All data lives in `localStorage`. There is no server and no database.
-- Seed data is in `src/lib/seed.js`. The store is in `src/lib/store.jsx`.
+- React 18, Vite 5 and React Router 7.
+- The demo keeps its sample school in memory in the browser. Seed data is in
+  `src/lib/seed.js` and the store is in `src/lib/store.jsx`.
+- A real school account uses the API in `server/` and a Postgres database.
 
 ## Backend
 
@@ -55,13 +52,13 @@ to run it, and [docs/BACKEND-PLAN.md](docs/BACKEND-PLAN.md) for the design.
 ```bash
 npm run dev:db   # local Postgres, no system install
 npm run server   # API on port 8080
-npm test         # rules, access checks and 15 API tests
+npm test        # rules, access, API and security tests
 ```
 
 The website now calls the API when you are signed in, with cookies and CSRF.
 See [docs/HOSTING.md](docs/HOSTING.md) to host the backend and point the site at it.
 
-## Security
+## Security details
 
 The demo workspace needs no password and keeps its sample data in the browser.
 The real account flow uses the API in `server/` with hashed passwords, a
@@ -76,19 +73,20 @@ The hosting layer is hardened:
   `X-Frame-Options: DENY` and `frame-ancestors 'none'` to block framing.
 - `Referrer-Policy: strict-origin-when-cross-origin` and a strict
   `Permissions-Policy`.
-- Only `GET` and `HEAD` are accepted; other methods get a 405.
 - Hashed assets are cached for a year; HTML is always revalidated.
 - Printed fee statements escape every field taken from a record.
-- The sign-in session is kept in `sessionStorage`, ends when the tab closes and
-  expires after 8 hours.
+- The session is an `HttpOnly`, `Secure`, `SameSite` cookie. It ends after 30
+  idle minutes or 8 hours, and a new sign-in rotates the token.
+- Every write needs a CSRF token, an allowed `Origin` and a JSON body. Login
+  and registration need one too.
 - Emails are normalised and checked, and passwords need 8 or more characters.
-- Role rules are checked on every route (`src/lib/rules.js`).
-- Marks, admission numbers and payments are validated before they are saved.
+- Role and school rules are checked on the server for every request
+  (`server/access.js`).
+- Marks, admission numbers and payments are validated on the server before
+  they are saved.
 - CSV export is protected from spreadsheet formula injection.
-
-For a real school deployment you also need a server: real sign-in with hashed
-passwords, server-side role checks on every request, and a database with daily
-backups. The current site cannot provide those.
+- `npm run security:secrets` scans every tracked file for credentials, and
+  `npm run security:audit` reports known dependency problems.
 
 ## Deploy
 

@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { seedData, subjectsFor, classById, gradeOf, TERMS, CLASSES } from './seed.js';
 import { nextAdmissionNumber, validateMark, validatePayment } from './rules.js';
-import { apiRequest, setCsrfToken } from './api.js';
+import { apiRequest, isDemoMode, setCsrfToken, setDemoMode } from './api.js';
 
 const StoreCtx = createContext(null);
 
@@ -182,6 +182,11 @@ export function StoreProvider({ children }) {
     if (session && !session.demo) loadAll(session);
   }, [session, loadAll]);
 
+  // A real session must never inherit the demo network block.
+  useEffect(() => {
+    if (session && !session.demo && isDemoMode()) setDemoMode(false);
+  }, [session]);
+
   const patch = useCallback((fn) => setData((d) => fn(d)), []);
 
   const api = useMemo(() => {
@@ -201,7 +206,10 @@ export function StoreProvider({ children }) {
       loading: false,
       learnersFor,
       // session
-      signIn: (s) => setSession(s),
+      signIn: (s) => {
+        setDemoMode(Boolean(s?.demo));
+        setSession(s);
+      },
       // Start the demo immediately. No password and no server call: the
       // sample school is already in memory, so every role opens at once.
       startDemo: (role = 'admin', learnerId) => {
@@ -213,6 +221,8 @@ export function StoreProvider({ children }) {
         setData(seed);
         mapsRef.current = {};
         setCsrfToken('');
+        // No network call leaves this browser while the demo is open.
+        setDemoMode(true);
         try {
           window.localStorage.removeItem('somo_session');
         } catch {
@@ -238,6 +248,7 @@ export function StoreProvider({ children }) {
         }
         setSession(null);
         setCsrfToken('');
+        setDemoMode(false);
         try {
           window.localStorage.removeItem('somo_session');
         } catch {
@@ -555,7 +566,7 @@ export function StoreProvider({ children }) {
       },
       resetDemo: () => setData(seedData()),
     };
-  }, [data, session, patch, loadAll]);
+  }, [data, session, authChecked, patch, loadAll]);
 
   return <StoreCtx.Provider value={api}>{children}</StoreCtx.Provider>;
 }

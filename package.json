@@ -7,6 +7,8 @@
     "dev": "vite --host 0.0.0.0 --port 3000",
     "build": "vite build",
     "test": "node --test tests/*.test.js",
+    "security:secrets": "node scripts/scan-secrets.mjs",
+    "security:audit": "npm audit --omit=dev",
     "preview": "vite preview --host 0.0.0.0 --port 3000",
     "server": "node --env-file-if-exists=.env server/index.js",
     "db:migrate": "node server/migrate.js",
@@ -21,7 +23,7 @@
     "pg": "^8.23.1",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
-    "react-router-dom": "^6.26.2"
+    "react-router-dom": "^7.18.8"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^4.3.1",

@@ -1,0 +1,78 @@
+// Environment checks at start-up.
+//
+// A missing or unsafe setting must stop the API instead of failing later in a
+// request. Keys that this service does not use are removed from process.env,
+// so a token for another service cannot leak through an error page or a log.
+const APP_KEYS = new Set([
+  'DATABASE_URL',
+  'DATABASE_SSL',
+  'PORT',
+  'NODE_ENV',
+  'ALLOWED_ORIGIN',
+  'SESSION_IDLE_MINUTES',
+  'LOGIN_RATE_MAX',
+  'RATE_LIMIT_MAX',
+  'LOG_LEVEL',
+]);
+
+// A name that looks like a credential. None of the keys above match.
+const SECRET_LIKE = /(SECRET|TOKEN|API_?KEY|PRIVATE_?KEY|ACCESS_?KEY|PASSWORD|CREDENTIAL)/i;
+
+function fail(message) {
+  const error = new Error(message);
+  error.code = 'bad_env';
+  throw error;
+}
+
+export function checkEnv(env = process.env) {
+  if (!env.DATABASE_URL) {
+    fail('DATABASE_URL is not set. Copy .env.example and fill it in.');
+  }
+
+  const warnings = [];
+  const production = env.NODE_ENV === 'production';
+
+  if (production) {
+    const origins = String(env.ALLOWED_ORIGIN || '')
+      .split(',')
+      .map((value) => value.trim())
+      .filter(Boolean);
+    if (!origins.length) {
+      fail('ALLOWED_ORIGIN must list the site origin in production.');
+    }
+    for (const origin of origins) {
+      let url;
+      try {
+        url = new URL(origin);
+      } catch {
+        fail(`ALLOWED_ORIGIN has a value that is not a URL: ${origin}`);
+      }
+      if (url.protocol !== 'https:') {
+        fail(`ALLOWED_ORIGIN must use https: ${origin}`);
+      }
+      if (url.origin !== origin) {
+        fail(`ALLOWED_ORIGIN must be an origin only, with no path: ${origin}`);
+      }
+    }
+    if (env.DATABASE_SSL !== 'true') {
+      warnings.push('DATABASE_SSL is not true. A hosted database should use TLS.');
+    }
+  } else {
+    warnings.push(`NODE_ENV is "${env.NODE_ENV || 'not set'}". Use production on a live host.`);
+  }
+
+  if (env.PORT && !Number.isInteger(Number(env.PORT))) {
+    warnings.push('PORT is not a number. The server will use 8080.');
+  }
+
+  // Drop keys that belong to another tool, such as GitHub or a database host.
+  const dropped = [];
+  for (const key of Object.keys(env)) {
+    if (!SECRET_LIKE.test(key)) continue;
+    if (APP_KEYS.has(key)) continue;
+    delete env[key];
+    dropped.push(key);
+  }
+
+  return { warnings, dropped };
+}

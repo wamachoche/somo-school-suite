@@ -12,7 +12,7 @@ import { tx } from '../db.js';
 import { audit } from '../audit.js';
 import { invoiceDto } from '../dto.js';
 import { invoiceWithDetails, isUuid, loadInvoice, loadLearner } from '../rows.js';
-import { requiredText, text } from '../util.js';
+import { optionalDate, requiredText, text, wholeKsh } from '../util.js';
 
 const METHODS = ['M-Pesa', 'Bank', 'Cash', 'Cheque'];
 
@@ -77,13 +77,14 @@ export default async function feeRoutes(app) {
 
     const items = Array.isArray(body.items) ? body.items : [];
     if (!items.length) bad('Add at least one invoice item.');
+    if (items.length > 20) bad('An invoice can hold at most 20 items.');
     const cleanItems = items.map((item) => {
       const description = requiredText(item?.description, 'item description', 120);
-      const amount = Number(item?.amount);
-      if (!Number.isInteger(amount) || amount < 0) bad('Each item amount must be whole Ksh.');
+      const amount = wholeKsh(item?.amount, 'item amount');
       return { description, amount };
     });
     const total = cleanItems.reduce((sum, item) => sum + item.amount, 0);
+    if (total > 10_000_000) bad('The invoice total is too large.');
 
     const created = await tx(db, async (client) => {
       const invoice = await client.query(
@@ -121,11 +122,14 @@ export default async function feeRoutes(app) {
     const existing = await loadInvoice(db, request.user.schoolId, invoiceId);
     assertPaymentWrite(request.user, { schoolId: existing.school_id });
 
-    const amount = Number(body.amount);
+    const amount = wholeKsh(body.amount, 'amount paid');
     const reference = text(body.reference, 60).toUpperCase();
     const method = METHODS.includes(body.method) ? body.method : 'Cash';
+    const paidOn = optionalDate(body.paidOn, 'payment date');
     if (!reference) bad('Enter the receipt number.');
-    if (!Number.isFinite(amount)) bad('Enter the amount paid.');
+    if (!/^[A-Z0-9-]{2,60}$/.test(reference)) {
+      bad('Use letters, numbers and dashes in the receipt number.');
+    }
 
     const saved = await tx(db, async (client) => {
       // Lock the invoice, so the balance cannot change under this request.
@@ -165,7 +169,7 @@ export default async function feeRoutes(app) {
           amount,
           method,
           reference,
-          body.paidOn || null,
+          paidOn,
           request.user.id,
         ]
       );

@@ -7,7 +7,7 @@ import { tx } from '../db.js';
 import { audit } from '../audit.js';
 import { learnerDto } from '../dto.js';
 import { currentTerm, isUuid, loadLearner } from '../rows.js';
-import { optionalInt, pageWindow, requiredText, text } from '../util.js';
+import { optionalPhone, optionalYear, pageWindow, requiredText, text } from '../util.js';
 
 const GENDERS = ['F', 'M'];
 
@@ -103,8 +103,8 @@ export default async function learnerRoutes(app) {
     const name = requiredText(body.name, 'learner name', 120);
     const gender = GENDERS.includes(body.gender) ? body.gender : 'F';
     const guardian = text(body.guardian, 120);
-    const phone = text(body.phone, 20);
-    const joined = optionalInt(body.joined, 'year joined') ?? schoolYear();
+    const phone = optionalPhone(body.phone, 'guardian phone');
+    const joined = optionalYear(body.joined, 'year joined') ?? schoolYear();
 
     if (!body.classId) bad('Choose a class.');
     const cls = await loadClass(db, request.user.schoolId, body.classId);
@@ -176,7 +176,7 @@ export default async function learnerRoutes(app) {
       changes.gender = body.gender;
     }
     if (body.guardian !== undefined) changes.guardian_name = text(body.guardian, 120);
-    if (body.phone !== undefined) changes.guardian_phone = text(body.phone, 20);
+    if (body.phone !== undefined) changes.guardian_phone = optionalPhone(body.phone, 'guardian phone');
     if (body.active !== undefined) changes.active = Boolean(body.active);
     if (!Object.keys(changes).length) bad('There is nothing to change.');
 
