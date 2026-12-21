@@ -16,9 +16,22 @@ export function StoreProvider({ children }) {
   const [authChecked, setAuthChecked] = useState(false);
   const mapsRef = useRef({});
 
-  // Restore the session from the cookie on first load.
+  // Restore the session from the cookie on first load. Skip the request
+  // when this browser has no session hint, so a first visit logs no 401.
   useEffect(() => {
     let cancelled = false;
+    let hint = false;
+    try {
+      hint = window.localStorage.getItem('somo_session') === '1';
+    } catch {
+      hint = false;
+    }
+    if (!hint) {
+      setAuthChecked(true);
+      return () => {
+        cancelled = true;
+      };
+    }
     (async () => {
       try {
         const me = await apiRequest('/api/auth/me');
@@ -26,7 +39,12 @@ export function StoreProvider({ children }) {
         setSession(me.user);
         setCsrfToken(me.csrf);
       } catch {
-        // Not signed in. Keep demo data.
+        // The hint was stale. Clear it and keep the demo data.
+        try {
+          window.localStorage.removeItem('somo_session');
+        } catch {
+          /* ignore */
+        }
       } finally {
         if (!cancelled) setAuthChecked(true);
       }
@@ -37,7 +55,7 @@ export function StoreProvider({ children }) {
   }, []);
 
   const loadAll = useCallback(async (user) => {
-    if (!user) return;
+    if (!user || user.demo) return;
     try {
       const boot = await apiRequest('/api/bootstrap');
       const nameToClient = clientClassIdByName();
@@ -161,7 +179,7 @@ export function StoreProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    if (session) loadAll(session);
+    if (session && !session.demo) loadAll(session);
   }, [session, loadAll]);
 
   const patch = useCallback((fn) => setData((d) => fn(d)), []);
@@ -184,14 +202,47 @@ export function StoreProvider({ children }) {
       learnersFor,
       // session
       signIn: (s) => setSession(s),
-      signOut: async () => {
+      // Start the demo immediately. No password and no server call: the
+      // sample school is already in memory, so every role opens at once.
+      startDemo: (role = 'admin', learnerId) => {
+        const seed = seedData();
+        const pick =
+          role === 'student' || role === 'parent'
+            ? learnerId || seed.learners[0]?.id || null
+            : null;
+        setData(seed);
+        mapsRef.current = {};
+        setCsrfToken('');
         try {
-          await apiRequest('/api/auth/logout', { method: 'POST' });
+          window.localStorage.removeItem('somo_session');
         } catch {
           /* ignore */
         }
+        setSession({
+          id: 'demo',
+          email: 'demo@somo.school',
+          name: 'Demo workspace',
+          role,
+          learnerId: pick,
+          demo: true,
+        });
+        setAuthChecked(true);
+      },
+      signOut: async () => {
+        if (!session?.demo) {
+          try {
+            await apiRequest('/api/auth/logout', { method: 'POST' });
+          } catch {
+            /* ignore */
+          }
+        }
         setSession(null);
         setCsrfToken('');
+        try {
+          window.localStorage.removeItem('somo_session');
+        } catch {
+          /* ignore */
+        }
         setData(seedData());
       },
       updateSchool: async (school) => {
@@ -199,6 +250,43 @@ export function StoreProvider({ children }) {
       },
       // learners
       addLearner: async (learner) => {
+        if (session?.demo) {
+          const adm = nextAdmissionNumber(data.learners, 26);
+          const id = `l-demo-${Date.now()}`;
+          const total = learner.cls?.startsWith('f') ? 28500 : 22500;
+          patch((d) => ({
+            ...d,
+            learners: [
+              ...d.learners,
+              {
+                id,
+                adm,
+                name: learner.name,
+                cls: learner.cls,
+                gender: learner.gender || 'F',
+                guardian: learner.guardian || '',
+                phone: learner.phone || '',
+                joined: learner.joined,
+                active: true,
+              },
+            ],
+            invoices: [
+              ...d.invoices,
+              {
+                id: `inv-${id}`,
+                learnerId: id,
+                term: d.school.term,
+                items: [
+                  { desc: 'Tuition', amount: total - 4500 },
+                  { desc: 'Activity & lunch', amount: 4500 },
+                ],
+                total,
+                payments: [],
+              },
+            ],
+          }));
+          return null;
+        }
         const m = maps();
         const serverClassId = m.clientToServerClass?.[learner.cls];
         try {
@@ -220,6 +308,13 @@ export function StoreProvider({ children }) {
         }
       },
       updateLearner: async (id, changes) => {
+        if (session?.demo) {
+          patch((d) => ({
+            ...d,
+            learners: d.learners.map((l) => (l.id === id ? { ...l, ...changes } : l)),
+          }));
+          return null;
+        }
         const m = maps();
         const body = {};
         if (changes.name !== undefined) body.name = changes.name;
@@ -237,6 +332,14 @@ export function StoreProvider({ children }) {
         }
       },
       deleteLearner: async (id) => {
+        if (session?.demo) {
+          patch((d) => ({
+            ...d,
+            learners: d.learners.filter((l) => l.id !== id),
+            invoices: d.invoices.filter((i) => i.learnerId !== id),
+          }));
+          return null;
+        }
         try {
           await apiRequest(`/api/learners/${id}`, { method: 'DELETE' });
           if (session) await loadAll(session);
@@ -254,25 +357,50 @@ export function StoreProvider({ children }) {
           const current = d.assessments[key] || {};
           return { ...d, assessments: { ...d.assessments, [key]: { ...current, [term]: check.value } } };
         });
-        const m = maps();
-        const learner = data.learners.find((l) => l.id === learnerId);
-        const cls = learner?.cls;
-        const subjectId = m.subjectMap?.[cls]?.[subject];
-        const termId = m.termMap?.[term];
-        (async () => {
-          try {
-            await apiRequest('/api/marks', {
-              method: 'PUT',
-              body: { learnerId, subjectId, termId, pct: check.value },
-            });
-          } catch {
-            /* ignore */
-          }
-        })();
+        if (!session?.demo) {
+          const m = maps();
+          const learner = data.learners.find((l) => l.id === learnerId);
+          const cls = learner?.cls;
+          const subjectId = m.subjectMap?.[cls]?.[subject];
+          const termId = m.termMap?.[term];
+          (async () => {
+            try {
+              await apiRequest('/api/marks', {
+                method: 'PUT',
+                body: { learnerId, subjectId, termId, pct: check.value },
+              });
+            } catch {
+              /* ignore */
+            }
+          })();
+        }
         return null;
       },
       // fees
       addInvoice: async (learnerId, items, term) => {
+        if (session?.demo) {
+          const id = `inv-demo-${Date.now()}`;
+          const total = items.reduce((s, i) => s + Number(i.amount || 0), 0);
+          patch((d) => ({
+            ...d,
+            invoices: [
+              ...d.invoices,
+              {
+                id,
+                learnerId,
+                term: term || d.school.term,
+                items: items.map((i) => ({
+                  id: `it-${Math.random().toString(36).slice(2, 8)}`,
+                  desc: i.desc || i.description,
+                  amount: i.amount,
+                })),
+                total,
+                payments: [],
+              },
+            ],
+          }));
+          return null;
+        }
         const m = maps();
         const termId = term ? m.termMap?.[term.replace(/ · .*/, '')] || m.termMap?.[term] : null;
         // resolve term id from label
@@ -297,6 +425,29 @@ export function StoreProvider({ children }) {
         const refs = data.invoices.flatMap((i) => i.payments.map((p) => p.ref));
         const error = validatePayment({ amount, balance, ref, existingRefs: refs });
         if (error) return error;
+        if (session?.demo) {
+          patch((d) => ({
+            ...d,
+            invoices: d.invoices.map((i) =>
+              i.id === invoiceId
+                ? {
+                    ...i,
+                    payments: [
+                      ...i.payments,
+                      {
+                        id: `p-demo-${Date.now()}`,
+                        amount: Number(amount),
+                        date: new Date().toISOString().slice(0, 10),
+                        method: method || 'M-Pesa',
+                        ref: String(ref || 'MANUAL').trim(),
+                      },
+                    ],
+                  }
+                : i
+            ),
+          }));
+          return null;
+        }
         try {
           await apiRequest(`/api/invoices/${invoiceId}/payments`, {
             method: 'POST',
@@ -310,6 +461,13 @@ export function StoreProvider({ children }) {
       },
       // learning areas
       addArea: async (clsId, name) => {
+        if (session?.demo) {
+          patch((d) => ({
+            ...d,
+            extraAreas: { ...d.extraAreas, [clsId]: [...(d.extraAreas?.[clsId] || []), name] },
+          }));
+          return null;
+        }
         const m = maps();
         const serverClassId = m.clientToServerClass?.[clsId];
         try {
@@ -324,6 +482,16 @@ export function StoreProvider({ children }) {
         }
       },
       removeArea: async (clsId, name) => {
+        if (session?.demo) {
+          patch((d) => ({
+            ...d,
+            extraAreas: {
+              ...d.extraAreas,
+              [clsId]: (d.extraAreas?.[clsId] || []).filter((x) => x !== name),
+            },
+          }));
+          return null;
+        }
         const m = maps();
         const subjectId = m.subjectMap?.[clsId]?.[name];
         if (!subjectId) return 'Learning area not found.';
@@ -345,6 +513,22 @@ export function StoreProvider({ children }) {
         patch((d) => ({ ...d, teachers: d.teachers.filter((t) => t.id !== id) })),
       // announcements
       addAnnouncement: async (a) => {
+        if (session?.demo) {
+          patch((d) => ({
+            ...d,
+            announcements: [
+              {
+                id: `a-demo-${Date.now()}`,
+                title: a.title,
+                body: a.body,
+                date: new Date().toISOString().slice(0, 10),
+                audience: a.audience || 'All',
+              },
+              ...d.announcements,
+            ],
+          }));
+          return null;
+        }
         try {
           await apiRequest('/api/announcements', {
             method: 'POST',
@@ -357,6 +541,10 @@ export function StoreProvider({ children }) {
         }
       },
       deleteAnnouncement: async (id) => {
+        if (session?.demo) {
+          patch((d) => ({ ...d, announcements: d.announcements.filter((a) => a.id !== id) }));
+          return null;
+        }
         try {
           await apiRequest(`/api/announcements/${id}`, { method: 'DELETE' });
           if (session) await loadAll(session);

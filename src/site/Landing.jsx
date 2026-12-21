@@ -3,11 +3,12 @@ import { Link } from 'react-router-dom';
 import { SiteHeader, SiteFooter, WhatsAppLink } from './Chrome.jsx';
 import { money } from '../lib/seed.js';
 
-const STATS = [
-  { value: '2,000', suffix: '+', label: 'Schools on Somo' },
-  { value: '500K', suffix: '+', label: 'Learner records' },
-  { value: '50K', suffix: '+', label: 'Teachers onboard' },
-  { value: '99.9', suffix: '%', label: 'Uptime last year' },
+// Honest, product-based facts. No invented customer counts or uptime numbers.
+const FACTS = [
+  { value: 'CBE', suffix: ' + 8-4-4', label: 'Two curricula in one account' },
+  { value: '1', suffix: '', label: 'Record per learner, linked to marks and fees' },
+  { value: '4', suffix: '', label: 'Roles: admin, teacher, learner, parent' },
+  { value: 'Any', suffix: '', label: 'Data export when you need it' },
 ];
 
 const TICKER = [
@@ -19,66 +20,87 @@ const TICKER = [
   'Parent and learner portals',
 ];
 
-const FEATURES = [
+// Twelve features, grouped so the list reads as four plain areas.
+const FEATURE_GROUPS = [
   {
-    title: 'Learner records',
-    body: 'Add, edit and search full learner files: photos, admission numbers, guardian contacts, class history and notes.',
-    tag: 'Core · every plan',
+    title: 'Academics',
+    items: [
+      {
+        title: 'Learning areas',
+        body: 'Keep the right subject list for every level — PP1, primary, junior and senior. Add your own areas when you need them.',
+        tag: 'CBE + 8-4-4',
+      },
+      {
+        title: 'Marks and grading',
+        body: 'Enter marks by class. Somo turns them into EE / ME / AE / BE or A–E grades with no formulas.',
+        tag: 'Auto grading',
+      },
+      {
+        title: 'Report cards',
+        body: 'One-page report cards with the school logo, learner photo, a mark table, grades and a term-on-term trend line.',
+        tag: 'Print or PDF',
+      },
+      {
+        title: 'Bulk reports',
+        body: 'Pick a class, choose a term, get one report per learner. Print the whole stack or send it home as a file.',
+        tag: 'One click',
+      },
+    ],
   },
   {
-    title: 'Learning areas',
-    body: 'Keep the right subject list for every level — PP1, primary, junior and senior. Add your own areas when you need them.',
-    tag: 'CBE + 8-4-4',
+    title: 'Finance',
+    items: [
+      {
+        title: 'Fee invoices',
+        body: 'Raise invoices with item lines, record M-Pesa or bank payments and see each learner’s balance at a glance.',
+        tag: 'Ksh, no spreadsheets',
+      },
+      {
+        title: 'Fee statements',
+        body: 'A clean statement per learner: every invoice, every payment, every receipt number and the amount still owed.',
+        tag: 'Share with parents',
+      },
+    ],
   },
   {
-    title: 'Marks and grading',
-    body: 'Enter marks by class or upload a CSV. Somo turns marks into EE / ME / AE / BE or A–E grades with no formulas.',
-    tag: 'Auto grading',
+    title: 'Communication',
+    items: [
+      {
+        title: 'Parent & learner portals',
+        body: 'Parents check results and fee balances. Learners see their marks and timetable. Nobody queues at the office.',
+        tag: 'Four roles',
+      },
+      {
+        title: 'Announcements',
+        body: 'Post fee reminders, exam dates and closing-day notices to the right audience in a few lines.',
+        tag: 'School-wide',
+      },
+    ],
   },
   {
-    title: 'Report cards',
-    body: 'One-page report cards with the school logo, learner photo, a mark table, grades and a term-on-term trend line.',
-    tag: 'Print or PDF',
-  },
-  {
-    title: 'Bulk reports',
-    body: 'Pick a class, choose a term, get one report per learner. Print the whole stack or send it home as a file.',
-    tag: 'One click',
-  },
-  {
-    title: 'Fee invoices',
-    body: 'Raise invoices with item lines, record M-Pesa or bank payments and see each learner’s balance at a glance.',
-    tag: 'Ksh, no spreadsheets',
-  },
-  {
-    title: 'Fee statements',
-    body: 'A clean statement per learner: every invoice, every payment, every receipt number and the amount still owed.',
-    tag: 'Share with parents',
-  },
-  {
-    title: 'Timetable builder',
-    body: 'Build a class timetable from your learning areas in seconds. Set the periods, set the breaks, print it.',
-    tag: 'Generator',
-  },
-  {
-    title: 'Analytics',
-    body: 'See enrolment, fee collection and subject means as plain charts. Spot the class that needs help before exams.',
-    tag: 'Live numbers',
-  },
-  {
-    title: 'Teacher records',
-    body: 'Keep teachers, their classes and their subjects in one list. Class teachers get their own dashboard.',
-    tag: 'Roles included',
-  },
-  {
-    title: 'Parent & learner portals',
-    body: 'Parents check results and fee balances. Learners see their marks and timetable. Nobody queues at the office.',
-    tag: 'Five roles',
-  },
-  {
-    title: 'Announcements',
-    body: 'Post fee reminders, exam dates and closing-day notices to the right audience in a few lines.',
-    tag: 'School-wide',
+    title: 'Administration',
+    items: [
+      {
+        title: 'Learner records',
+        body: 'Add, edit and search full learner files: photos, admission numbers, guardian contacts, class history and notes.',
+        tag: 'Core · every plan',
+      },
+      {
+        title: 'Timetable builder',
+        body: 'Build a class timetable from your learning areas in seconds. Set the periods, set the breaks, print it.',
+        tag: 'Generator',
+      },
+      {
+        title: 'Analytics',
+        body: 'See enrolment, fee collection and subject means as plain charts. Spot the class that needs help before exams.',
+        tag: 'Live numbers',
+      },
+      {
+        title: 'Teacher records',
+        body: 'Keep teachers, their classes and their subjects in one list. Class teachers get their own dashboard.',
+        tag: 'Roles included',
+      },
+    ],
   },
 ];
 
@@ -98,6 +120,7 @@ const PLANS = [
       'Fee tracking',
       'CBE and 8-4-4 support',
       'Parent and learner portals',
+      'Announcements',
       'Email support',
     ],
   },
@@ -112,13 +135,14 @@ const PLANS = [
     features: [
       'Everything in Essential',
       'Unlimited learning areas',
+      'CSV result upload',
       'Report cards with photos',
       'Bulk report generation',
       'Invoices and fee statements',
       'Timetable generator',
       'Analytics dashboard',
       'Teacher records and dashboards',
-      'Priority WhatsApp support',
+      'Priority email support',
     ],
   },
   {
@@ -130,31 +154,39 @@ const PLANS = [
     setup: 18000,
     features: [
       'Everything in Standard',
-      'CSV result upload',
       'Advanced trends and comparisons',
       'Reseller portal',
       'Custom branding',
       'Import and export',
       'Multiple admin accounts',
-      'Announcement system',
       'Dedicated account manager',
     ],
   },
 ];
 
+// Illustrative examples. Named, approved quotes replace these as we get them.
 const QUOTES = [
   {
     text: 'Grading used to eat three evenings a term. Now I paste the marks and the report cards are done before I finish my tea. The parents get clean statements too.',
-    name: 'Miriam W.', role: 'Class teacher, Nairobi', initials: 'MW',
+    name: 'Example — class teacher', role: 'Illustrative quote', initials: 'MW',
   },
   {
     text: 'We run both Grade 8 and Form 4. Somo is the first system that did not ask me to choose between CBE and 8-4-4. The fee balances are finally trustworthy.',
-    name: 'Daniel B.', role: 'Deputy principal, Kisumu', initials: 'DB',
+    name: 'Example — deputy principal', role: 'Illustrative quote', initials: 'DB',
   },
   {
     text: 'I check my daughter’s marks and my fee balance from my phone. No calling the office on a Monday morning. That alone is worth the price.',
-    name: 'Grace K.', role: 'Parent, Nakuru', initials: 'GK',
+    name: 'Example — parent', role: 'Illustrative quote', initials: 'GK',
   },
+];
+
+const PREVIEWS = [
+  { src: '/previews/dashboard.png', label: 'School dashboard', note: 'Enrolment, fee collection and mean score at a glance.' },
+  { src: '/previews/marks.png', label: 'Marks entry', note: 'Type marks in a class grid. Grades appear as you go.' },
+  { src: '/previews/report.png', label: 'Report card', note: 'One page per learner, ready to print or save.' },
+  { src: '/previews/fees.png', label: 'Fee statement', note: 'Every invoice, payment and receipt number.' },
+  { src: '/previews/learners.png', label: 'Learner records', note: 'Searchable files with guardians and classes.' },
+  { src: '/previews/timetable.png', label: 'Timetable', note: 'A full week built from the class learning areas.' },
 ];
 
 const FAQ = [
@@ -176,7 +208,7 @@ const FAQ = [
   },
   {
     q: 'Is our school data safe?',
-    a: 'Each school gets its own workspace. Roles decide what a person can see: admins see everything, teachers see their classes, parents see one learner. Data is backed up daily and you can export it at any time.',
+    a: 'Each school gets its own workspace. Roles decide what a person can see: admins see everything, teachers see the learners and classes in the school, parents see their linked learner. You can export your data at any time, and you can ask us to delete a workspace. Read Data & security for the details. We do not claim certifications or backups that we cannot show.',
   },
   {
     q: 'Does Somo work on a phone?',
@@ -266,10 +298,10 @@ function Pricing() {
     <>
       <div className="row" style={{ justifyContent: 'space-between', marginBottom: '1.4rem' }}>
         <div className="price-toggle">
-          <button className={mode === 'annual' ? 'on' : ''} onClick={() => setMode('annual')}>
+          <button className={mode === 'annual' ? 'on' : ''} aria-pressed={mode === 'annual'} onClick={() => setMode('annual')}>
             Annual
           </button>
-          <button className={mode === 'termly' ? 'on' : ''} onClick={() => setMode('termly')}>
+          <button className={mode === 'termly' ? 'on' : ''} aria-pressed={mode === 'termly'} onClick={() => setMode('termly')}>
             Termly
           </button>
         </div>
@@ -329,12 +361,12 @@ function Pricing() {
               ))}
             </ul>
             <div className="plan-actions">
-              <Link to="/register" className={`btn ${plan.featured ? 'btn-coral' : 'btn-ink'} btn-block`}>
-                Start with {plan.name}
+                              <Link to="/register" className={`btn ${plan.featured ? 'btn-coral' : 'btn-ink'} btn-block`}>
+                Create your school account
               </Link>
               <WhatsAppLink
                 className="btn btn-block"
-                label="Ask a question"
+                label="Email us"
               />
             </div>
           </div>
@@ -345,6 +377,10 @@ function Pricing() {
         <span>M-Pesa · Card · Bank transfer</span>
         <span>Free data export, always</span>
       </div>
+      <p className="calc-note">
+        The calculator gives an estimate only. The final quote depends on the
+        plan you choose and the learner count we confirm with you.
+      </p>
     </>
   );
 }
@@ -381,7 +417,7 @@ export default function Landing() {
                 </Link>
               </div>
               <p className="hero-note">
-                <b>2,000+ schools</b> · Setup in one afternoon · WhatsApp support
+                <b>Built for CBE &amp; 8-4-4</b> · Setup in one afternoon · Email support
               </p>
             </div>
             <HeroArt />
@@ -402,12 +438,38 @@ export default function Landing() {
 
         <section className="stats-band">
           <div className="container">
-            {STATS.map((s) => (
+            {FACTS.map((s) => (
               <div className="stat-cell" key={s.label}>
                 <b>{s.value}<em>{s.suffix}</em></b>
                 <span>{s.label}</span>
               </div>
             ))}
+          </div>
+        </section>
+
+        <section className="section" id="screens">
+          <div className="container">
+            <div className="section-head">
+              <div>
+                <span className="label">See it in action</span>
+                <h2>Real screens from the demo workspace.</h2>
+              </div>
+              <p>
+                These are screenshots of the sample school that opens from the
+                demo. Open it and use every screen yourself.
+              </p>
+            </div>
+            <div className="preview-grid">
+              {PREVIEWS.map((p) => (
+                <figure className="preview-card" key={p.label}>
+                  <img src={p.src} alt={`${p.label} screen in the Somo demo`} loading="lazy" />
+                  <figcaption>
+                    <b>{p.label}</b>
+                    <span>{p.note}</span>
+                  </figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
         </section>
 
@@ -449,20 +511,25 @@ export default function Landing() {
                 <h2>Everything the office, the staffroom and the parents need.</h2>
               </div>
               <p>
-                Twelve tools, one record per learner. No more double entry, no
-                more missing report cards, no more fee books that do not add up.
+                Four groups of tools, one record per learner. No more double
+                entry, no more missing report cards, no more fee books that do
+                not add up.
               </p>
             </div>
-            <div className="feature-grid">
-              {FEATURES.map((f, i) => (
-                <article className="feature" key={f.title}>
-                  <span className="num">{String(i + 1).padStart(2, '0')}</span>
-                  <h3>{f.title}</h3>
-                  <p>{f.body}</p>
-                  <span className="tag">{f.tag}</span>
-                </article>
-              ))}
-            </div>
+            {FEATURE_GROUPS.map((group) => (
+              <div className="feature-group" key={group.title}>
+                <h3 className="feature-group-title">{group.title}</h3>
+                <div className="feature-grid">
+                  {group.items.map((f) => (
+                    <article className="feature" key={f.title}>
+                      <h4>{f.title}</h4>
+                      <p>{f.body}</p>
+                      <span className="tag">{f.tag}</span>
+                    </article>
+                  ))}
+                </div>
+              </div>
+            ))}
           </div>
         </section>
 
@@ -513,7 +580,8 @@ export default function Landing() {
               </div>
               <p>
                 Every plan includes CBE and 8-4-4, free updates and a real person
-                on WhatsApp. Cancel at the end of any term.
+                to email. Cancel at the end of any term. Prices are estimates
+                until we confirm your learner count in writing.
               </p>
             </div>
             <Pricing />
@@ -527,7 +595,10 @@ export default function Landing() {
                 <span className="label">From schools</span>
                 <h2>Quiet software that teachers actually use.</h2>
               </div>
-              <p>Three schools, three different problems, one record system.</p>
+              <p>
+                Illustrative examples, not real customer quotes. We publish
+                named testimonials only with written permission.
+              </p>
             </div>
             <div className="quotes">
               {QUOTES.map((q) => (
@@ -556,11 +627,10 @@ export default function Landing() {
                   Asked in every staffroom.
                 </h2>
                 <p style={{ color: 'var(--ink-2)', maxWidth: 340 }}>
-                  Still unsure? Send a WhatsApp message. A person answers, not a
-                  bot.
+                  Still unsure? Send an email. A person answers, not a bot.
                 </p>
                 <div style={{ marginTop: '1.4rem' }}>
-                  <WhatsAppLink className="btn btn-ink" label="WhatsApp us" />
+                  <WhatsAppLink className="btn btn-ink" label="Email us" />
                 </div>
               </div>
               <div>
@@ -587,7 +657,7 @@ export default function Landing() {
               </h2>
               <p>
                 Open the demo school and try every screen with real sample data.
-                No sign-up, no card.
+                No password, no sign-up, no card.
               </p>
             </div>
             <div className="row">

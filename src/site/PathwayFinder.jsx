@@ -265,13 +265,13 @@ export default function PathwayFinder() {
           </div>
 
           <div className="stepper">
-            <button className={step === 1 ? 'on' : step > 1 ? 'done' : ''} onClick={() => setStep(1)}>
+            <button className={step === 1 ? 'on' : step > 1 ? 'done' : ''} aria-current={step === 1 ? 'step' : undefined} onClick={() => setStep(1)}>
               <b>1</b> Interests
             </button>
-            <button className={step === 2 ? 'on' : step > 2 ? 'done' : ''} onClick={() => setStep(2)}>
+            <button className={step === 2 ? 'on' : step > 2 ? 'done' : ''} aria-current={step === 2 ? 'step' : undefined} onClick={() => setStep(2)}>
               <b>2</b> Marks
             </button>
-            <button className={step === 3 ? 'on' : ''} onClick={() => selected.length && setStep(3)}>
+            <button className={step === 3 ? 'on' : ''} aria-current={step === 3 ? 'step' : undefined} onClick={() => selected.length && setStep(3)}>
               <b>3</b> Result
             </button>
           </div>
@@ -295,6 +295,7 @@ export default function PathwayFinder() {
                         <button
                           key={item.id}
                           className={`chip ${selected.includes(item.id) ? 'on' : ''}`}
+                          aria-pressed={selected.includes(item.id)}
                           onClick={() => toggle(item.id)}
                         >
                           {item.label}
@@ -328,6 +329,7 @@ export default function PathwayFinder() {
                           <button
                             key={l.id}
                             className={grades[a.id] === l.id ? 'on' : ''}
+                            aria-pressed={grades[a.id] === l.id}
                             onClick={() => setGrades((g) => ({ ...g, [a.id]: l.id }))}
                           >
                             {l.label}

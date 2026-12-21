@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 
+export const CONTACT_EMAIL = 'hello@somo.school';
+
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
   return (
@@ -10,19 +12,25 @@ export function SiteHeader() {
           <span className="brand-mark">S</span>
           Somo<em>.</em>
         </Link>
-        <nav className={`nav ${open ? 'open' : ''}`}>
+        <nav id="site-nav" className={`nav ${open ? 'open' : ''}`}>
           <a href="/#platform" onClick={() => setOpen(false)}>Platform</a>
           <Link to="/pathway-finder" onClick={() => setOpen(false)}>Pathway finder</Link>
           <a href="/#pricing" onClick={() => setOpen(false)}>Pricing</a>
           <a href="/#faq" onClick={() => setOpen(false)}>FAQ</a>
-          <Link to="/login" onClick={() => setOpen(false)}>Sign in</Link>
+          <Link to="/login" onClick={() => setOpen(false)}>Live demo</Link>
           <div className="nav-cta">
             <Link to="/register" className="btn btn-ink btn-sm" onClick={() => setOpen(false)}>
               Get started
             </Link>
           </div>
         </nav>
-        <button className="menu-toggle" aria-label="Toggle menu" onClick={() => setOpen((v) => !v)}>
+        <button
+          className="menu-toggle"
+          aria-label={open ? 'Close menu' : 'Open menu'}
+          aria-expanded={open}
+          aria-controls="site-nav"
+          onClick={() => setOpen((v) => !v)}
+        >
           {open ? '✕' : '☰'}
         </button>
       </div>
@@ -60,14 +68,13 @@ export function SiteFooter() {
               <li><Link to="/register">Register a school</Link></li>
               <li><Link to="/login">Sign in</Link></li>
               <li><a href="/#faq">Help centre</a></li>
-              <li><a href="https://wa.me/254700000000">WhatsApp support</a></li>
+              <li><a href={`mailto:${CONTACT_EMAIL}`}>Email support</a></li>
             </ul>
           </div>
           <div>
             <h4>Reach us</h4>
             <ul>
-              <li><a href="mailto:hello@somo.school">hello@somo.school</a></li>
-              <li><a href="tel:+254700000000">+254 700 000 000</a></li>
+              <li><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></li>
               <li>Ngong Road, Nairobi</li>
               <li>Mon – Fri, 8 am – 5 pm</li>
             </ul>
@@ -75,16 +82,23 @@ export function SiteFooter() {
         </div>
         <div className="footer-bottom">
           <span>© 2026 Somo School Suite. Built for Kenyan schools.</span>
-          <span>Privacy · Terms · Data protection</span>
+          <span>
+            <Link to="/privacy">Privacy</Link>
+            {' · '}
+            <Link to="/terms">Terms</Link>
+            {' · '}
+            <Link to="/security">Data &amp; security</Link>
+          </span>
         </div>
       </div>
     </footer>
   );
 }
 
-export function WhatsAppLink({ className = 'btn btn-outline btn-sm', label = 'Chat on WhatsApp' }) {
+// The old placeholder WhatsApp number is gone. Support is by email for now.
+export function WhatsAppLink({ className = 'btn btn-outline btn-sm', label = 'Email us' }) {
   return (
-    <a className={className} href="https://wa.me/254700000000" target="_blank" rel="noreferrer">
+    <a className={className} href={`mailto:${CONTACT_EMAIL}`}>
       {label}
     </a>
   );

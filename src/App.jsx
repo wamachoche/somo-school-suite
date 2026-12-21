@@ -3,6 +3,7 @@ import { Routes, Route, Navigate, Link } from 'react-router-dom';
 import Landing from './site/Landing.jsx';
 import PathwayFinder from './site/PathwayFinder.jsx';
 import Auth from './site/Auth.jsx';
+import Legal from './site/Legal.jsx';
 import Dashboard from './dash/Dashboard.jsx';
 import { useStore } from './lib/store.jsx';
 import { can } from './lib/rules.js';
@@ -104,6 +105,9 @@ export default function App() {
           <Route path="/pathway-finder" element={<PathwayFinder />} />
           <Route path="/login" element={<Auth mode="login" />} />
           <Route path="/register" element={<Auth mode="register" />} />
+          <Route path="/privacy" element={<Legal page="privacy" />} />
+          <Route path="/terms" element={<Legal page="terms" />} />
+          <Route path="/security" element={<Legal page="security" />} />
           <Route
             path="/app"
             element={

@@ -9,9 +9,9 @@ teachers and announcements.
 ## Try the demo
 
 1. Open the live link.
-2. Click **Sign in**.
-3. Enter any email and a password of 8 or more characters.
-4. Use **View as** in the sidebar to see the admin, teacher, learner and parent views.
+2. Click **Open the live demo**.
+3. Pick a role on the sign-in page: School admin, Teacher, Learner or Parent. No password is needed.
+4. Use **View as** in the sidebar to switch roles at any time.
 
 The demo has 20 learners, 7 teachers, marks for three terms, fee invoices and
 announcements.
@@ -63,8 +63,10 @@ See [docs/HOSTING.md](docs/HOSTING.md) to host the backend and point the site at
 
 ## Security
 
-This version is a demo. It has no server, so no password is checked and no data
-leaves the browser. Do not put real learner records in it.
+The demo workspace needs no password and keeps its sample data in the browser.
+The real account flow uses the API in `server/` with hashed passwords, a
+session cookie and server-side role checks. Do not put real learner records in
+the demo.
 
 The hosting layer is hardened:
 
