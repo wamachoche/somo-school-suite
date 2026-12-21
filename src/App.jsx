@@ -52,9 +52,11 @@ class ErrorBoundary extends Component {
 }
 
 function RequireRole({ area, children }) {
-  const { session, authChecked } = useStore();
+  const { session, authChecked, schoolReady } = useStore();
   if (!authChecked) return <Loading />;
   if (!session) return <Navigate to="/login" replace />;
+  // Wait for the real school before the dashboard draws anything.
+  if (!session.demo && !schoolReady) return <Loading />;
   if (!can(session.role, area)) return <NoAccess area={area} />;
   return children;
 }

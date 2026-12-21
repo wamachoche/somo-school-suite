@@ -10,10 +10,25 @@ function clientClassIdByName() {
   return Object.fromEntries(CLASSES.map((c) => [c.name, c.id]));
 }
 
+// A real session must never show the sample school, so the shell waits for
+// /api/bootstrap. This blank state is used if the load fails.
+function emptyData() {
+  return {
+    school: { name: '', code: '', county: '', motto: '', logo: 'S', term: '' },
+    learners: [],
+    assessments: {},
+    invoices: [],
+    teachers: [],
+    announcements: [],
+    extraAreas: {},
+  };
+}
+
 export function StoreProvider({ children }) {
   const [data, setData] = useState(() => seedData());
   const [session, setSession] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
+  const [schoolReady, setSchoolReady] = useState(false);
   const mapsRef = useRef({});
 
   // Restore the session from the cookie on first load. Skip the request
@@ -38,6 +53,7 @@ export function StoreProvider({ children }) {
         if (cancelled) return;
         setSession(me.user);
         setCsrfToken(me.csrf);
+        if (!me.user.demo) setSchoolReady(false);
       } catch {
         // The hint was stale. Clear it and keep the demo data.
         try {
@@ -157,6 +173,7 @@ export function StoreProvider({ children }) {
 
       mapsRef.current = { serverClassToClient, clientToServerClass, subjectMap, termMap, termString };
 
+      setSchoolReady(true);
       setData({
         school: {
           name: boot.school.name,
@@ -174,7 +191,10 @@ export function StoreProvider({ children }) {
         extraAreas,
       });
     } catch (e) {
-      // Leave current data in place on failure.
+      // Never fall back to the sample school for a real session.
+      mapsRef.current = {};
+      setData(emptyData());
+      setSchoolReady(true);
     }
   }, []);
 
@@ -203,11 +223,14 @@ export function StoreProvider({ children }) {
       data,
       session,
       authChecked,
+      schoolReady,
       loading: false,
       learnersFor,
       // session
       signIn: (s) => {
         setDemoMode(Boolean(s?.demo));
+        // A real account loads its own school before the shell is shown.
+        if (s && !s.demo) setSchoolReady(false);
         setSession(s);
       },
       // Start the demo immediately. No password and no server call: the
@@ -223,6 +246,7 @@ export function StoreProvider({ children }) {
         setCsrfToken('');
         // No network call leaves this browser while the demo is open.
         setDemoMode(true);
+        setSchoolReady(true);
         try {
           window.localStorage.removeItem('somo_session');
         } catch {
@@ -249,6 +273,7 @@ export function StoreProvider({ children }) {
         setSession(null);
         setCsrfToken('');
         setDemoMode(false);
+        setSchoolReady(false);
         try {
           window.localStorage.removeItem('somo_session');
         } catch {
@@ -566,7 +591,7 @@ export function StoreProvider({ children }) {
       },
       resetDemo: () => setData(seedData()),
     };
-  }, [data, session, authChecked, patch, loadAll]);
+  }, [data, session, authChecked, schoolReady, patch, loadAll]);
 
   return <StoreCtx.Provider value={api}>{children}</StoreCtx.Provider>;
 }

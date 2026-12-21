@@ -66,11 +66,12 @@ test('a production database without TLS gives a warning', () => {
 });
 
 test('the scanner finds real-looking credentials in text', () => {
+  // Written in parts so this test file is not a finding itself.
   const sample = [
-    'const key = "AKIAIOSFODNN7EXAMPLE";',
-    'token ghp_abcdefghijklmnopqrstuvwxyz0123456789',
-    'DB=postgres://school:SuperSecret99@db.example.com:5432/somo',
-    '-----BEGIN RSA PRIVATE KEY-----',
+    'const key = "' + 'AKIA' + 'IOSFODNN7EXAMPLE";',
+    'token ' + 'ghp_' + 'abcdefghijklmnopqrstuvwxyz0123456789',
+    'DB=postgres://school:' + 'SuperSecret99' + '@db.example.com:5432/somo',
+    '-----BEGIN RSA ' + 'PRIVATE KEY-----',
   ].join('\n');
   const findings = scanText('sample.js', sample);
   assert.equal(findings.length, 4);
