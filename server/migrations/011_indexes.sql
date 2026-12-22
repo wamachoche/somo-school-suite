@@ -1,0 +1,38 @@
+-- Performance: indexes on columns we search, filter and sort by.
+
+create index if not exists classes_school_idx on classes (school_id);
+create index if not exists subjects_school_idx on subjects (school_id);
+create index if not exists subjects_class_idx on subjects (school_id, class_id);
+create index if not exists terms_school_idx on terms (school_id);
+create index if not exists learners_school_name_idx on learners (school_id, name);
+create index if not exists learners_school_adm_idx on learners (school_id, adm);
+create index if not exists learners_deleted_idx on learners (school_id, deleted_at);
+create index if not exists assessments_school_idx on assessments (school_id);
+create index if not exists assessments_school_term_idx on assessments (school_id, term_id);
+create index if not exists assessments_school_subject_idx on assessments (school_id, subject_id);
+create index if not exists assessments_status_idx on assessments (school_id, status);
+create index if not exists invoices_school_learner_idx on invoices (school_id, learner_id);
+create index if not exists invoices_school_term_idx on invoices (school_id, term_id);
+create index if not exists payments_school_idx on payments (school_id);
+create index if not exists announcements_school_posted_idx on announcements (school_id, posted_at desc);
+create index if not exists audit_log_school_idx on audit_log (school_id);
+create index if not exists users_school_idx on users (school_id);
+create index if not exists staff_school_name_idx on staff (school_id, name);
+create index if not exists staff_school_status_idx on staff (school_id, status);
+create index if not exists student_attendance_school_date_idx on student_attendance (school_id, on_date);
+create index if not exists staff_attendance_school_date_idx on staff_attendance (school_id, on_date);
+create index if not exists books_school_title_idx on books (school_id, title);
+create index if not exists books_school_isbn_idx on books (school_id, isbn);
+create index if not exists book_loans_school_idx on book_loans (school_id);
+create index if not exists inventory_items_school_name_idx on inventory_items (school_id, name);
+create index if not exists inventory_items_school_category_idx on inventory_items (school_id, category);
+create index if not exists inventory_moves_item_idx on inventory_moves (item_id, school_id);
+create index if not exists sms_log_school_idx on sms_log (school_id);
+create index if not exists mpesa_transactions_school_idx on mpesa_transactions (school_id);
+create index if not exists transport_routes_school_idx on transport_routes (school_id);
+create index if not exists boarding_houses_school_idx on boarding_houses (school_id);
+create index if not exists meals_school_idx on meals (school_id);
+create index if not exists medical_records_school_idx on medical_records (school_id);
+create index if not exists medical_records_learner_idx on medical_records (learner_id);
+create index if not exists discipline_cases_school_idx on discipline_cases (school_id);
+create index if not exists discipline_cases_learner_idx on discipline_cases (learner_id);

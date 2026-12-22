@@ -92,11 +92,15 @@ export default async function feeRoutes(app) {
          values ($1, $2, $3, $4) returning id`,
         [request.user.schoolId, learner.id, body.termId, total]
       );
-      for (const item of cleanItems) {
-        await client.query(
-          'insert into invoice_items (invoice_id, description, amount) values ($1, $2, $3)',
-          [invoice.rows[0].id, item.description, item.amount]
-        );
+      // Bulk insert all items in one query (avoids an N+1).
+      if (cleanItems.length) {
+        const vals = [];
+        const ph = cleanItems.map((item, i) => {
+          const b = i * 3;
+          vals.push(invoice.rows[0].id, item.description, item.amount);
+          return `($${b + 1},$${b + 2},$${b + 3})`;
+        }).join(',');
+        await client.query(`insert into invoice_items (invoice_id, description, amount) values ${ph}`, vals);
       }
       await audit(client, {
         schoolId: request.user.schoolId,

@@ -10,6 +10,7 @@ import { audit } from '../audit.js';
 import { announcementDto, learnerDto } from '../dto.js';
 import { isUuid, loadLearner } from '../rows.js';
 import { requiredText, text } from '../util.js';
+import { cacheGet, cacheSet, cacheInvalidatePrefix } from '../cache.js';
 
 const AUDIENCES = ['All', 'Learners & Parents', 'Parents'];
 
@@ -34,36 +35,44 @@ export default async function schoolRoutes(app) {
   // Everything a page needs after sign-in, in one request.
   app.get('/api/bootstrap', async (request) => {
     assertArea(request.user, 'overview');
-    const [school, classes, subjects, terms] = await Promise.all([
-      db.query('select * from schools where id = $1', [request.user.schoolId]),
-      db.query('select * from classes where school_id = $1 order by name', [request.user.schoolId]),
-      db.query('select * from subjects where school_id = $1 order by name', [request.user.schoolId]),
-      db.query('select * from terms where school_id = $1 order by year, label', [request.user.schoolId]),
-    ]);
+    const cacheKey = `bootstrap:ref:${request.user.schoolId}`;
+    let ref = cacheGet(cacheKey);
+    if (!ref) {
+      const [school, classes, subjects, terms] = await Promise.all([
+        db.query('select * from schools where id = $1', [request.user.schoolId]),
+        db.query('select * from classes where school_id = $1 order by name', [request.user.schoolId]),
+        db.query('select * from subjects where school_id = $1 order by name', [request.user.schoolId]),
+        db.query('select * from terms where school_id = $1 order by year, label', [request.user.schoolId]),
+      ]);
 
-    const current = terms.rows.find((t) => t.is_current) || terms.rows[terms.rows.length - 1];
-    const byClass = new Map();
-    for (const subject of subjects.rows) {
-      if (!byClass.has(subject.class_id)) byClass.set(subject.class_id, []);
-      byClass.get(subject.class_id).push({ id: subject.id, name: subject.name, isExtra: subject.is_extra });
+      const current = terms.rows.find((t) => t.is_current) || terms.rows[terms.rows.length - 1];
+      const byClass = new Map();
+      for (const subject of subjects.rows) {
+        if (!byClass.has(subject.class_id)) byClass.set(subject.class_id, []);
+        byClass.get(subject.class_id).push({ id: subject.id, name: subject.name, isExtra: subject.is_extra });
+      }
+      ref = {
+        school: {
+          id: school.rows[0].id,
+          name: school.rows[0].name,
+          code: school.rows[0].code,
+          county: school.rows[0].county,
+        },
+        currentTerm: current ? { id: current.id, label: current.label, year: current.year } : null,
+        classes: classes.rows.map((c) => ({
+          id: c.id,
+          name: c.name,
+          level: c.level,
+          curriculum: c.curriculum,
+          subjects: byClass.get(c.id) || [],
+        })),
+        terms: terms.rows.map((t) => ({ id: t.id, label: t.label, year: t.year, isCurrent: t.is_current })),
+      };
+      cacheSet(cacheKey, ref, 60_000);
     }
 
     return {
-      school: {
-        id: school.rows[0].id,
-        name: school.rows[0].name,
-        code: school.rows[0].code,
-        county: school.rows[0].county,
-      },
-      currentTerm: current ? { id: current.id, label: current.label, year: current.year } : null,
-      classes: classes.rows.map((c) => ({
-        id: c.id,
-        name: c.name,
-        level: c.level,
-        curriculum: c.curriculum,
-        subjects: byClass.get(c.id) || [],
-      })),
-      terms: terms.rows.map((t) => ({ id: t.id, label: t.label, year: t.year, isCurrent: t.is_current })),
+      ...ref,
       user: request.user,
       myLearners: await myLearners(db, request.user, request.links),
     };

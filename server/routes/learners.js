@@ -171,7 +171,7 @@ export default async function learnerRoutes(app) {
     if (!items.length) bad('No learners to import.');
     if (items.length > 500) bad('Import at most 500 learners at a time.');
 
-    const classes = await db.query('select id, name from classes where school_id = $1', [request.user.schoolId]);
+    const classes = await db.query('select id, name, curriculum from classes where school_id = $1', [request.user.schoolId]);
     const byName = new Map(classes.rows.map((c) => [String(c.name).toLowerCase(), c.id]));
     const byId = new Map(classes.rows.map((c) => [String(c.id), c.id]));
 
@@ -188,9 +188,7 @@ export default async function learnerRoutes(app) {
         const classId = byId.get(String(it.classId || '')) || byName.get(String(it.className || it.class || '').toLowerCase());
         if (!classId) { results.push({ name, error: 'Unknown class' }); continue; }
         const clsRow = classes.rows.find((c) => c.id === classId);
-        // need curriculum; fetch
-        const clsFull = await client.query('select curriculum from classes where id = $1', [classId]);
-        const curriculum = clsFull.rows[0]?.curriculum || 'CBE';
+        const curriculum = clsRow?.curriculum || 'CBE';
         const gender = ['F', 'M'].includes(it.gender) ? it.gender : 'F';
         const guardian = String(it.guardian || '').trim();
         const phone = String(it.phone || '').trim();
