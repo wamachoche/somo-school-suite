@@ -108,23 +108,31 @@ export default async function attendanceRoutes(app) {
     if (!records.length) bad('Add at least one record.');
     if (records.length > 200) bad('Too many records at once.');
 
+    // Batch the learner check and the upsert to avoid an N+1.
+    const candidateIds = [...new Set(records.map((r) => r?.learnerId).filter(isUuid))];
+    const valid = candidateIds.length
+      ? new Set((await db.query(
+          'select id, class_id from learners where school_id = $1 and id = any($2::uuid[]) and deleted_at is null',
+          [request.user.schoolId, candidateIds]
+        )).rows.filter((r) => mayUseClass(request, r.class_id)).map((r) => r.id))
+      : new Set();
+    const toInsert = records.filter((r) => isUuid(r?.learnerId) && STATUSES.includes(r?.status) && valid.has(r.learnerId));
     let saved = 0;
-    for (const r of records) {
-      if (!isUuid(r?.learnerId)) continue;
-      if (!STATUSES.includes(r?.status)) continue;
-      const learner = await db.query(
-        'select id, class_id from learners where id = $1 and school_id = $2 and deleted_at is null',
-        [r.learnerId, request.user.schoolId]
-      );
-      if (!learner.rowCount || !mayUseClass(request, learner.rows[0].class_id)) continue;
+    if (toInsert.length) {
+      const vals = [];
+      const ph = toInsert.map((r, i) => {
+        const b = i * 6;
+        vals.push(request.user.schoolId, r.learnerId, onDate, r.status, text(r.note, 200), request.user.id);
+        return `($${b + 1},$${b + 2},$${b + 3},$${b + 4},$${b + 5},$${b + 6})`;
+      }).join(',');
       await db.query(
         `insert into student_attendance (school_id, learner_id, on_date, status, note, recorded_by)
-         values ($1, $2, $3, $4, $5, $6)
+         values ${ph}
          on conflict (learner_id, on_date)
          do update set status = excluded.status, note = excluded.note, recorded_by = excluded.recorded_by`,
-        [request.user.schoolId, r.learnerId, onDate, r.status, text(r.note, 200), request.user.id]
+        vals
       );
-      saved += 1;
+      saved = toInsert.length;
     }
 
     await audit(db, {

@@ -6,6 +6,7 @@ import { audit } from '../audit.js';
 import { canManage } from '../../src/lib/rules.js';
 import { isUuid } from '../rows.js';
 import { requiredText } from '../util.js';
+import { cacheInvalidatePrefix } from '../cache.js';
 
 function hidden() {
   throw new AppError(404, 'not_found', 'That record is not available to you.');
@@ -56,6 +57,7 @@ export default async function subjectRoutes(app) {
       throw error;
     }
 
+    cacheInvalidatePrefix(`bootstrap:ref:${request.user.schoolId}`);
     await audit(db, {
       schoolId: request.user.schoolId,
       actorId: request.user.id,
@@ -93,6 +95,7 @@ export default async function subjectRoutes(app) {
       request.params.id,
       request.user.schoolId,
     ]);
+    cacheInvalidatePrefix(`bootstrap:ref:${request.user.schoolId}`);
     await audit(db, {
       schoolId: request.user.schoolId,
       actorId: request.user.id,

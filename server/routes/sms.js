@@ -35,8 +35,15 @@ export default async function smsRoutes(app) {
     } catch (e) {
       throw new AppError(502, 'sms_error', e.message);
     }
-    for (const phone of to) {
-      await db.query('insert into sms_log (school_id, to_phone, message, status) values ($1,$2,$3,$4)', [request.user.schoolId, phone, message, 'sent']);
+    // One bulk insert instead of one query per phone (avoids an N+1).
+    if (to.length) {
+      const vals = [];
+      const ph = to.map((phone, i) => {
+        const b = i * 4;
+        vals.push(request.user.schoolId, phone, message, 'sent');
+        return `($${b + 1},$${b + 2},$${b + 3},$${b + 4})`;
+      }).join(',');
+      await db.query(`insert into sms_log (school_id, to_phone, message, status) values ${ph}`, vals);
     }
     await audit(db, { schoolId: request.user.schoolId, actorId: request.user.id, action: 'sms.send', table: 'sms_log', rowId: null, after: { count: to.length }, ip: request.ip });
     return { ok: true, result };

@@ -162,17 +162,28 @@ export default async function markRoutes(app) {
     if (!marks.length) bad('Add at least one mark.');
     if (marks.length > 500) bad('Too many marks at once.');
 
+    // Fetch all referenced learners in one query (avoids an N+1).
+    const learnerIds = [...new Set(marks.map((m) => m?.learnerId).filter(isUuid))];
+    const learnerMap = new Map();
+    if (learnerIds.length) {
+      const lrows = await db.query(
+        'select id, class_id from learners where school_id = $1 and id = any($2::uuid[]) and deleted_at is null',
+        [request.user.schoolId, learnerIds]
+      );
+      for (const r of lrows.rows) learnerMap.set(r.id, r);
+    }
+
     let saved = 0;
     for (const m of marks) {
       if (!isUuid(m?.learnerId)) continue;
       const checked = validateMark(m.pct);
       if (!checked.ok) continue;
-      const learner = await db.query('select id, class_id from learners where id = $1 and school_id = $2 and deleted_at is null', [m.learnerId, request.user.schoolId]);
-      if (!learner.rowCount) continue;
-      if (learner.rows[0].class_id !== subject.rows[0].class_id) continue;
+      const learner = learnerMap.get(m.learnerId);
+      if (!learner) continue;
+      if (learner.class_id !== subject.rows[0].class_id) continue;
       // scope check for teachers
       if (request.user.role === 'teacher') {
-        const allowed = (request.links.marks || []).some((x) => x.classId === learner.rows[0].class_id && (x.subject === '*' || x.subject === subject.rows[0].name));
+        const allowed = (request.links.marks || []).some((x) => x.classId === learner.class_id && (x.subject === '*' || x.subject === subject.rows[0].name));
         if (!allowed) continue;
       }
       await db.query(

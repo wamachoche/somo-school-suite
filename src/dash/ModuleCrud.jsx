@@ -22,18 +22,31 @@ export default function ModuleCrud({ title, endpoint, columns, fields, defaultFo
 
   const add = async (e) => {
     e.preventDefault();
+    // Optimistic: show the new row right away, then confirm with the server.
+    const tempId = `tmp-${Date.now()}`;
+    const optimistic = { id: tempId, ...form };
+    setItems((prev) => [optimistic, ...prev]);
+    setModal(null); setForm(defaultForm || {});
     try {
       await apiRequest(endpoint, { method: 'POST', body: form });
-      setModal(null); setForm(defaultForm || {}); await load();
-    } catch (e) { setError(e.message || 'Could not save.'); }
+      await load();
+    } catch (err) {
+      setItems((prev) => prev.filter((x) => x.id !== tempId));
+      setError(err.message || 'Could not save.');
+    }
   };
 
   const remove = async (id) => {
     if (!window.confirm('Remove this record?')) return;
+    // Optimistic: drop the row immediately, restore on failure.
+    const snapshot = items;
+    setItems((prev) => prev.filter((x) => x.id !== id));
     try {
       await apiRequest(`${endpoint}/${id}`, { method: 'DELETE' });
-      await load();
-    } catch (e) { setError(e.message || 'Could not remove.'); }
+    } catch (err) {
+      setItems(snapshot);
+      setError(err.message || 'Could not remove.');
+    }
   };
 
   return (

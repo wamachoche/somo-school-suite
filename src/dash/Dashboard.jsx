@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store.jsx';
+import LiveClock from './LiveClock.jsx';
 
 const NAV = [
   { to: '/app', label: 'Overview', icon: '01', roles: ['admin', 'teacher', 'student', 'parent'], end: true },
@@ -171,6 +172,7 @@ export default function Dashboard() {
             </span>
           </div>
           <div className="row">
+            <LiveClock />
             <span className="term-chip">{data.school.term}</span>
             <Link to="/app/reports" className="btn btn-sm">Report cards</Link>
           </div>

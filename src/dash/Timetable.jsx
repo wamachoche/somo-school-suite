@@ -1,58 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useStore, allSubjects } from '../lib/store.jsx';
 import { CLASSES, classById } from '../lib/seed.js';
+import { DAYS, PERIODS, BREAKS, isBreak, PERIOD_NUMBERS, buildTimetable } from '../lib/schedule.js';
 import { PageHead } from './ui.jsx';
-
-const DAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
-const PERIODS = [
-  '8:00 – 8:40',
-  '8:40 – 9:20',
-  '9:20 – 10:00',
-  '10:00 – 10:30',
-  '10:30 – 11:10',
-  '11:10 – 11:50',
-  '11:50 – 12:30',
-  '12:30 – 2:00',
-  '2:00 – 2:40',
-];
-const BREAKS = { 3: 'Break', 7: 'Lunch' };
-const isBreak = (i) => Object.prototype.hasOwnProperty.call(BREAKS, i);
-const PERIOD_NUMBERS = PERIODS.map((_, i) => {
-  if (isBreak(i)) return null;
-  return i + 1 - Object.keys(BREAKS).filter((k) => Number(k) < i).length;
-});
-
-function buildTimetable(subjects, seed) {
-  let a = seed >>> 0;
-  const rand = () => {
-    a += 0x6d2b79f5;
-    let t = a;
-    t = Math.imul(t ^ (t >>> 15), t | 1);
-    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-
-  const teachingSlots = PERIODS.map((_, i) => i).filter((i) => !isBreak(i));
-  const pool = [...subjects];
-  // Every subject gets at least two slots before we repeat.
-  const bag = [];
-  while (bag.length < teachingSlots.length) {
-    const shuffled = [...pool].sort(() => rand() - 0.5);
-    bag.push(...shuffled);
-  }
-
-  const grid = {};
-  let cursor = 0;
-  DAYS.forEach((day) => {
-    grid[day] = PERIODS.map((_, i) => {
-      if (isBreak(i)) return { break: true, label: BREAKS[i] };
-      const subject = bag[cursor % bag.length];
-      cursor += 1;
-      return { subject };
-    });
-  });
-  return grid;
-}
 
 export default function Timetable() {
   const { data } = useStore();
