@@ -2,14 +2,22 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { apiRequest, isDemoMode } from '../lib/api.js';
 
+// The server only accepts letters, digits and . _ - ( ) in a file name.
+function safeName(name) {
+  const clean = String(name || 'file').replace(/[^A-Za-z0-9._()-]+/g, '_').replace(/\.{2,}/g, '.');
+  return clean.slice(0, 120) || 'file';
+}
+
 export default function Files() {
   const { session } = useStore();
   const [files, setFiles] = useState([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [status, setStatus] = useState(null);
+  // Files live in two areas: records about people, and learning resources.
+  const [area, setArea] = useState('documents');
 
-  const load = async () => {
+  const load = async (which = area) => {
     setBusy(true);
     setError('');
     try {
@@ -20,7 +28,7 @@ export default function Files() {
       const st = await apiRequest('/api/storage/status');
       setStatus(st);
       if (st.configured) {
-        const res = await apiRequest('/api/storage/files');
+        const res = await apiRequest(`/api/storage/files?area=${which}`);
         setFiles(res.files || []);
       }
     } catch (e) {
@@ -30,7 +38,7 @@ export default function Files() {
     }
   };
 
-  useEffect(() => { load(); }, []);
+  useEffect(() => { load(area); }, [area]);
 
   const upload = async (file) => {
     if (!file) return;
@@ -39,7 +47,7 @@ export default function Files() {
     try {
       const presign = await apiRequest('/api/storage/presign-upload', {
         method: 'POST',
-        body: { key: file.name, contentType: file.type || 'application/octet-stream' },
+        body: { key: `schools/${session?.schoolId}/${area}/${safeName(file.name)}`, contentType: file.type },
       });
       const put = await fetch(presign.url, {
         method: 'PUT',
@@ -47,7 +55,7 @@ export default function Files() {
         body: file,
       });
       if (!put.ok) throw new Error('Upload failed.');
-      await load();
+      await load(area);
     } catch (e) {
       setError(e.message || 'Upload failed.');
     } finally {
@@ -60,7 +68,7 @@ export default function Files() {
     setError('');
     try {
       await apiRequest('/api/storage/files', { method: 'DELETE', body: { key } });
-      await load();
+      await load(area);
     } catch (e) {
       setError(e.message || 'Delete failed.');
     } finally {
@@ -93,7 +101,11 @@ export default function Files() {
               onChange={(e) => upload(e.target.files?.[0])}
               disabled={busy || !status?.configured}
             />
-            <button className="btn btn-sm" onClick={load} disabled={busy}>Refresh</button>
+            <select value={area} onChange={(e) => setArea(e.target.value)} disabled={busy} aria-label="File area">
+              <option value="documents">Documents</option>
+              <option value="resources">Learning resources</option>
+            </select>
+            <button className="btn btn-sm" onClick={() => load(area)} disabled={busy}>Refresh</button>
           </div>
           {files.length === 0 ? (
             <p style={{ color: 'var(--ink-2)' }}>No files yet.</p>
@@ -101,7 +113,7 @@ export default function Files() {
             <ul style={{ listStyle: 'none', padding: 0 }}>
               {files.map((f) => (
                 <li key={f.key} className="row" style={{ justifyContent: 'space-between', padding: '0.4rem 0', borderBottom: '1px solid var(--line)' }}>
-                  <span>{f.key} ({f.size} bytes)</span>
+                  <span>{f.name || f.key} ({f.size} bytes)</span>
                   <span className="row">
                     <button className="btn btn-sm" onClick={() => download(f.key)}>Download</button>
                     <button className="btn btn-sm" onClick={() => remove(f.key)}>Delete</button>

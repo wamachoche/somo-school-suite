@@ -2,7 +2,7 @@ const env = (process.env.MPESA_ENV || 'sandbox').toLowerCase();
 const base = env === 'production' ? 'https://api.safaricom.co.ke' : 'https://sandbox.safaricom.co.ke';
 
 export function mpesaConfigured() {
-  return Boolean(process.env.MPESA_CONSUMER_KEY && process.env.MPESA_CONSUMER_SECRET && process.env.MPESA_PASSKEY && process.env.MPESA_SHORTCODE && process.env.MPESA_CALLBACK_URL);
+  return Boolean(process.env.MPESA_CONSUMER_KEY && process.env.MPESA_CONSUMER_SECRET && process.env.MPESA_PASSKEY && process.env.MPESA_SHORTCODE && process.env.MPESA_CALLBACK_URL && process.env.MPESA_CALLBACK_SECRET);
 }
 
 function timestamp() {
@@ -50,5 +50,28 @@ export async function stkPush({ phone, amount, accountReference, description }) 
   });
   const data = await res.json();
   if (!res.ok) throw new Error(data.errorMessage || data.ResponseDescription || `STK push failed: ${res.status}`);
+  return data;
+}
+
+// Ask Safaricom whether a checkout request really succeeded. The callback is
+// only a claim; this call is the check. Daraja returns ResultCode as a string.
+export async function stkQuery(checkoutRequestId) {
+  const token = await getAccessToken();
+  const shortcode = process.env.MPESA_SHORTCODE;
+  const passkey = process.env.MPESA_PASSKEY;
+  const ts = timestamp();
+  const password = Buffer.from(`${shortcode}${passkey}${ts}`).toString('base64');
+  const res = await fetch(`${base}/mpesa/stkpushquery/v1/query`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      BusinessShortCode: shortcode,
+      Password: password,
+      Timestamp: ts,
+      CheckoutRequestID: checkoutRequestId,
+    }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.errorMessage || data.ResponseDescription || `STK query failed: ${res.status}`);
   return data;
 }

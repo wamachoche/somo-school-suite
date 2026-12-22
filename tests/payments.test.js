@@ -10,13 +10,16 @@ process.env.MPESA_CONSUMER_KEY = 'test-key';
 process.env.MPESA_CONSUMER_SECRET = 'test-secret';
 process.env.MPESA_PASSKEY = 'test-passkey';
 process.env.MPESA_SHORTCODE = '174379';
-process.env.MPESA_CALLBACK_URL = 'https://example.com/api/mpesa/callback';
+const CALLBACK_SECRET = 'test-callback-secret-value';
+process.env.MPESA_CALLBACK_SECRET = CALLBACK_SECRET;
+process.env.MPESA_CALLBACK_URL = `https://example.com/api/mpesa/callback/${CALLBACK_SECRET}`;
 process.env.AT_USERNAME = 'sandbox';
 process.env.AT_API_KEY = 'test-at-key';
 
 let db;
 let app;
 let handle;
+let checkoutCount = 0;
 
 function newClient() {
   const state = { cookies: new Map(), csrf: '' };
@@ -80,8 +83,13 @@ before(async () => {
     if (u.includes('/oauth/v1/generate')) {
       return { ok: true, status: 200, json: async () => ({ access_token: 'fake-token' }) };
     }
+    // Safaricom's own answer when the app asks whether a payment succeeded.
+    if (u.includes('/mpesa/stkpushquery')) {
+      return { ok: true, status: 200, json: async () => ({ ResultCode: String(globalThis.__mpesaQueryCode ?? '0'), ResultDesc: 'checked' }) };
+    }
     if (u.includes('/mpesa/stkpush')) {
-      return { ok: true, status: 200, json: async () => ({ CheckoutRequestID: 'ws_CO_TEST_123', MerchantRequestID: 'mr_TEST_123', CustomerMessage: 'Success' }) };
+      checkoutCount += 1;
+      return { ok: true, status: 200, json: async () => ({ CheckoutRequestID: `ws_CO_TEST_${checkoutCount}`, MerchantRequestID: `mr_TEST_${checkoutCount}`, CustomerMessage: 'Success' }) };
     }
     if (u.includes('africastalking.com')) {
       return { ok: true, status: 200, json: async () => ({ SMSMessageData: { Message: 'Sent' } }) };
@@ -109,7 +117,7 @@ test('stk push creates a pending transaction', async () => {
   const { client } = await registerSchool('Stk Test School', 'admin@stk.ac.ke');
   const res = await client.post('/api/mpesa/stkpush', { phone: '254712345678', amount: 500, accountReference: 'Fees', description: 'Term 1' });
   assert.equal(res.status, 200, JSON.stringify(res.body));
-  assert.equal(res.body.checkoutRequestId, 'ws_CO_TEST_123');
+  assert.match(res.body.checkoutRequestId, /^ws_CO_TEST_\d+$/);
 
   const list = await client.get('/api/mpesa/transactions');
   assert.equal(list.status, 200);
@@ -126,40 +134,129 @@ test('stk push validates input', async () => {
   assert.equal(badAmount.status, 400);
 });
 
-test('mpesa callback marks transaction success', async () => {
-  const { client } = await registerSchool('Cb Test School', 'admin@cb.ac.ke');
-  await client.post('/api/mpesa/stkpush', { phone: '254712345678', amount: 500 });
-  const cb = await client.post('/api/mpesa/callback', {
-    Body: {
-      stkCallback: {
-        MerchantRequestID: 'mr_TEST_123',
-        CheckoutRequestID: 'ws_CO_TEST_123',
-        ResultCode: 0,
-        ResultDesc: 'The service request is processed successfully.',
-        CallbackMetadata: { Item: [{ Name: 'MpesaReceiptNumber', Value: 'QK12ABC' }] },
+const callbackUrl = `/api/mpesa/callback/${CALLBACK_SECRET}`;
+
+const stkBody = (checkoutId, over = {}) => ({
+  Body: {
+    stkCallback: {
+      MerchantRequestID: 'mr_X',
+      CheckoutRequestID: checkoutId,
+      ResultCode: 0,
+      ResultDesc: 'The service request is processed successfully.',
+      CallbackMetadata: {
+        Item: [
+          { Name: 'Amount', Value: 500 },
+          { Name: 'MpesaReceiptNumber', Value: 'QK12ABC' },
+          { Name: 'PhoneNumber', Value: 254712345678 },
+        ],
       },
+      ...over,
     },
-  });
-  assert.equal(cb.status, 200);
+  },
+});
+
+async function startPayment(name, email, amount = 500) {
+  const { client, school } = await registerSchool(name, email);
+  const push = await client.post('/api/mpesa/stkpush', { phone: '0712 345 678', amount });
+  assert.equal(push.status, 200, JSON.stringify(push.body));
+  return { client, school, checkoutId: push.body.checkoutRequestId };
+}
+
+async function firstTransaction(client) {
   const list = await client.get('/api/mpesa/transactions');
-  assert.equal(list.body.transactions[0].status, 'success');
-  assert.equal(list.body.transactions[0].mpesaReceipt, 'QK12ABC');
+  return list.body.transactions[0];
+}
+
+test('mpesa callback marks a verified payment as success', async () => {
+  globalThis.__mpesaQueryCode = 0;
+  const { client, checkoutId } = await startPayment('Cb Test School', 'admin@cb.ac.ke');
+  const cb = await client.post(callbackUrl, stkBody(checkoutId));
+  assert.equal(cb.status, 200);
+  const tx = await firstTransaction(client);
+  assert.equal(tx.status, 'success');
+  assert.equal(tx.mpesaReceipt, 'QK12ABC');
+});
+
+test('mpesa callback with a wrong secret is refused and changes nothing', async () => {
+  const { client, checkoutId } = await startPayment('Cb Secret School', 'admin@cbsecret.ac.ke');
+  const bad = await client.post('/api/mpesa/callback/not-the-secret', stkBody(checkoutId));
+  assert.equal(bad.status, 404);
+  const old = await client.post('/api/mpesa/callback', stkBody(checkoutId));
+  assert.ok([401, 404].includes(old.status));
+  assert.equal((await firstTransaction(client)).status, 'pending');
+});
+
+test('mpesa callback with a different amount is not accepted as paid', async () => {
+  globalThis.__mpesaQueryCode = 0;
+  const { client, checkoutId } = await startPayment('Cb Amount School', 'admin@cbamount.ac.ke', 500);
+  const forged = stkBody(checkoutId, {
+    CallbackMetadata: { Item: [{ Name: 'Amount', Value: 5 }, { Name: 'MpesaReceiptNumber', Value: 'FORGED1' }] },
+  });
+  await client.post(callbackUrl, forged);
+  const tx = await firstTransaction(client);
+  assert.equal(tx.status, 'failed');
+  assert.equal(tx.mpesaReceipt, null);
+});
+
+test('mpesa callback is not trusted when Safaricom does not confirm it', async () => {
+  globalThis.__mpesaQueryCode = 1032;
+  const { client, checkoutId } = await startPayment('Cb Query School', 'admin@cbquery.ac.ke');
+  await client.post(callbackUrl, stkBody(checkoutId));
+  globalThis.__mpesaQueryCode = 0;
+  const tx = await firstTransaction(client);
+  assert.equal(tx.status, 'failed');
+  assert.equal(tx.mpesaReceipt, null);
+});
+
+test('a settled mpesa transaction cannot be changed by a second callback', async () => {
+  globalThis.__mpesaQueryCode = 0;
+  const { client, checkoutId } = await startPayment('Cb Replay School', 'admin@cbreplay.ac.ke');
+  await client.post(callbackUrl, stkBody(checkoutId));
+  await client.post(callbackUrl, stkBody(checkoutId, { ResultCode: 1, ResultDesc: 'late failure' }));
+  const tx = await firstTransaction(client);
+  assert.equal(tx.status, 'success');
+  assert.equal(tx.mpesaReceipt, 'QK12ABC');
+});
+
+test('one receipt number cannot settle two transactions', async () => {
+  globalThis.__mpesaQueryCode = 0;
+  const one = await startPayment('Cb Dup One', 'admin@cbdup1.ac.ke');
+  await one.client.post(callbackUrl, stkBody(one.checkoutId, {
+    CallbackMetadata: { Item: [{ Name: 'Amount', Value: 500 }, { Name: 'MpesaReceiptNumber', Value: 'DUPREC1' }] },
+  }));
+  const two = await startPayment('Cb Dup Two', 'admin@cbdup2.ac.ke');
+  await two.client.post(callbackUrl, stkBody(two.checkoutId, {
+    CallbackMetadata: { Item: [{ Name: 'Amount', Value: 500 }, { Name: 'MpesaReceiptNumber', Value: 'DUPREC1' }] },
+  }));
+  assert.equal((await firstTransaction(one.client)).status, 'success');
+  assert.equal((await firstTransaction(two.client)).status, 'failed');
 });
 
 test('mpesa callback marks cancellation', async () => {
-  const { client } = await registerSchool('Cb2 Test School', 'admin@cb2.ac.ke');
-  await client.post('/api/mpesa/stkpush', { phone: '254712345678', amount: 500 });
-  await client.post('/api/mpesa/callback', {
-    Body: {
-      stkCallback: {
-        CheckoutRequestID: 'ws_CO_TEST_123',
-        ResultCode: 1032,
-        ResultDesc: 'Request cancelled by user.',
-      },
-    },
+  const { client, checkoutId } = await startPayment('Cb2 Test School', 'admin@cb2.ac.ke');
+  await client.post(callbackUrl, {
+    Body: { stkCallback: { CheckoutRequestID: checkoutId, ResultCode: 1032, ResultDesc: 'Request cancelled by user.' } },
   });
-  const list = await client.get('/api/mpesa/transactions');
-  assert.equal(list.body.transactions[0].status, 'cancelled');
+  assert.equal((await firstTransaction(client)).status, 'cancelled');
+});
+
+test('stk push refuses numbers and amounts that cannot be real', async () => {
+  const { client } = await registerSchool('Stk Limits School', 'admin@stklimits.ac.ke');
+  const foreign = await client.post('/api/mpesa/stkpush', { phone: '+14155550100', amount: 100 });
+  assert.equal(foreign.status, 400);
+  const fraction = await client.post('/api/mpesa/stkpush', { phone: '0712345678', amount: 10.5 });
+  assert.equal(fraction.status, 400);
+  const huge = await client.post('/api/mpesa/stkpush', { phone: '0712345678', amount: 150001 });
+  assert.equal(huge.status, 400);
+});
+
+test('sms send refuses numbers that are not Kenyan mobiles and big batches', async () => {
+  const { client } = await registerSchool('Sms Limits School', 'admin@smslimits.ac.ke');
+  const foreign = await client.post('/api/sms/send', { to: '+14155550100', message: 'hi' });
+  assert.equal(foreign.status, 400);
+  const many = Array.from({ length: 51 }, (_, i) => `07123456${String(i).padStart(2, '0')}`);
+  const big = await client.post('/api/sms/send', { to: many, message: 'hi' });
+  assert.equal(big.status, 400);
 });
 
 test('sms send logs and returns ok', async () => {

@@ -8,8 +8,10 @@ export default async function emailRoutes(app) {
       throw new AppError(403, 'area_denied', 'Only a school admin can send a test email.');
     }
     const body = request.body || {};
-    const to = String(body.to || '').trim();
-    if (!to) bad('Enter the address to send the test email to.');
+    // The test goes to the signed-in admin only, so this cannot be used to
+    // send mail to strangers.
+    const to = request.user.email;
+    if (!to) bad('Your account has no email address.');
     if (!isEmailConfigured()) {
       throw new AppError(503, 'email_not_configured', 'Resend is not configured. Set RESEND_API_KEY.');
     }

@@ -2,7 +2,8 @@ import { assertArea } from '../access.js';
 import { AppError, bad } from '../errors.js';
 import { audit } from '../audit.js';
 import { isSmsConfigured, sendSms } from '../sms.js';
-import { requiredText, text } from '../util.js';
+import { requiredText } from '../util.js';
+import { normalizeKenyanPhone } from '../safety.js';
 import { canManage } from '../../src/lib/rules.js';
 
 export default async function smsRoutes(app) {
@@ -10,13 +11,23 @@ export default async function smsRoutes(app) {
 
   app.get('/api/sms/status', async () => ({ configured: isSmsConfigured() }));
 
-  app.post('/api/sms/send', async (request) => {
+  // A person can send at most 10 batches a minute, and 50 numbers a batch.
+  const limited = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } };
+
+  app.post('/api/sms/send', limited, async (request) => {
     if (!canManage(request.user.role)) throw new AppError(403, 'area_denied', 'Only a school admin can send SMS.');
     assertArea(request.user, 'settings');
     if (!isSmsConfigured()) throw new AppError(503, 'not_configured', 'SMS is not configured.');
     const body = request.body || {};
-    const to = Array.isArray(body.to) ? body.to : String(body.to || '').split(',').map((s) => s.trim()).filter(Boolean);
-    if (!to.length) bad('Enter at least one phone number.');
+    const given = Array.isArray(body.to) ? body.to : String(body.to || '').split(',').map((s) => s.trim()).filter(Boolean);
+    if (!given.length) bad('Enter at least one phone number.');
+    if (given.length > 50) bad('Send to at most 50 numbers at a time.');
+    const to = [];
+    for (const raw of given) {
+      const phone = normalizeKenyanPhone(raw);
+      if (!phone) bad(`"${String(raw).slice(0, 20)}" is not a Kenyan mobile number.`);
+      if (!to.includes(`+${phone}`)) to.push(`+${phone}`);
+    }
     const message = requiredText(body.message, 'message', 480);
     let result;
     try {

@@ -2,7 +2,8 @@ import { assertArea } from '../access.js';
 import { AppError, bad, conflict, notFound } from '../errors.js';
 import { audit } from '../audit.js';
 import { isUuid } from '../rows.js';
-import { hashPassword, hashToken } from '../auth.js';
+import { hashPassword, hashToken, revokeSessions } from '../auth.js';
+import { assertCanAssignRole, assertCanModifyAccount, escapeHtml, removesManager } from '../safety.js';
 import { isEmailConfigured, sendEmail } from '../email.js';
 import { tx } from '../db.js';
 import { requiredText, text } from '../util.js';
@@ -26,6 +27,17 @@ function cleanRole(raw) {
   const role = text(raw, 40);
   if (!ROLES.includes(role)) bad('Choose a valid role.');
   return role;
+}
+
+// A school must always keep one active admin, or nobody can manage it.
+async function assertNotLastManager(db, schoolId, userId) {
+  const { rows } = await db.query(
+    `select count(*)::int as n from users
+      where school_id = $1 and id <> $2 and status = 'active'
+        and role in ('super_admin', 'school_admin', 'admin')`,
+    [schoolId, userId]
+  );
+  if (!rows[0].n) bad('Keep at least one active school admin.');
 }
 
 export default async function userRoutes(app) {
@@ -67,6 +79,7 @@ export default async function userRoutes(app) {
     const email = cleanEmail(body.email);
     const password = cleanPassword(body.password);
     const role = cleanRole(body.role);
+    assertCanAssignRole(request.user.role, role);
     const name = requiredText(body.name || email.split('@')[0], 'name', 120);
     const learnerId = body.learnerId ? String(body.learnerId) : null;
     if (learnerId && !isUuid(learnerId)) bad('Choose a learner.');
@@ -135,6 +148,7 @@ export default async function userRoutes(app) {
     const body = request.body || {};
     const email = cleanEmail(body.email);
     const role = cleanRole(body.role);
+    assertCanAssignRole(request.user.role, role);
     const name = requiredText(body.name || email.split('@')[0], 'name', 120);
     const learnerId = body.learnerId ? String(body.learnerId) : null;
     if (learnerId && !isUuid(learnerId)) bad('Choose a learner.');
@@ -203,7 +217,7 @@ export default async function userRoutes(app) {
       await sendEmail({
         to: email,
         subject: 'You are invited to Somo School Suite',
-        html: `<p>You have been invited to ${name ? name : 'Somo School Suite'}.</p><p><a href="${link}">Set your password and sign in</a></p><p>This link expires in 7 days.</p>`,
+        html: `<p>You have been invited to ${escapeHtml(name || 'Somo School Suite')}.</p><p><a href="${link}">Set your password and sign in</a></p><p>This link expires in 7 days.</p>`,
         text: `You are invited. Set your password: ${link}\n\nExpires in 7 days.`,
       });
     }
@@ -218,6 +232,7 @@ export default async function userRoutes(app) {
     const found = await db.query('select * from users where id = $1 and school_id = $2', [request.params.id, request.user.schoolId]);
     if (!found.rowCount) notFound();
     const target = found.rows[0];
+    assertCanModifyAccount(request.user.role, target.role);
     if (target.status !== 'active') bad('That account is disabled.');
 
     await db.query('delete from auth_tokens where user_id = $1 and purpose = $2', [target.id, 'password_reset']);
@@ -259,10 +274,16 @@ export default async function userRoutes(app) {
     const found = await db.query('select * from users where id = $1 and school_id = $2', [request.params.id, request.user.schoolId]);
     if (!found.rowCount) notFound();
 
+    const current = found.rows[0];
+    assertCanModifyAccount(request.user.role, current.role);
+
     const body = request.body || {};
     const changes = {};
     if (body.name !== undefined) changes.name = requiredText(body.name, 'name', 120);
-    if (body.role !== undefined) changes.role = cleanRole(body.role);
+    if (body.role !== undefined) {
+      changes.role = cleanRole(body.role);
+      assertCanAssignRole(request.user.role, changes.role);
+    }
     if (body.status !== undefined) {
       if (!['active', 'disabled'].includes(body.status)) bad('Choose active or disabled.');
       changes.status = body.status;
@@ -281,9 +302,15 @@ export default async function userRoutes(app) {
     }
     if (!Object.keys(changes).length) bad('There is nothing to change.');
 
-    // Prevent disabling your own account.
+    // Prevent disabling your own account, or changing your own role.
     if (request.params.id === request.user.id && changes.status === 'disabled') {
       bad('You cannot disable your own account.');
+    }
+    if (request.params.id === request.user.id && changes.role && changes.role !== current.role) {
+      bad('You cannot change your own role.');
+    }
+    if (removesManager(current.role, changes.role, changes.status)) {
+      await assertNotLastManager(db, request.user.schoolId, request.params.id);
     }
 
     const fields = Object.keys(changes);
@@ -294,6 +321,11 @@ export default async function userRoutes(app) {
       [request.params.id, ...values, request.user.schoolId]
     );
     if (!updated.rowCount) notFound();
+    // A new password, role or status must take effect at once, so end every
+    // session the account already has.
+    if (changes.password_hash || changes.role || changes.status) {
+      await revokeSessions(db, request.params.id);
+    }
 
     await audit(db, {
       schoolId: request.user.schoolId,
@@ -315,8 +347,13 @@ export default async function userRoutes(app) {
     if (request.params.id === request.user.id) bad('You cannot remove your own account.');
     const found = await db.query('select * from users where id = $1 and school_id = $2', [request.params.id, request.user.schoolId]);
     if (!found.rowCount) notFound();
+    assertCanModifyAccount(request.user.role, found.rows[0].role);
+    if (removesManager(found.rows[0].role, undefined, 'disabled')) {
+      await assertNotLastManager(db, request.user.schoolId, request.params.id);
+    }
     // Disable rather than hard-delete, so audit history stays readable.
     await db.query("update users set status = 'disabled' where id = $1 and school_id = $2", [request.params.id, request.user.schoolId]);
+    await revokeSessions(db, request.params.id);
     await audit(db, {
       schoolId: request.user.schoolId,
       actorId: request.user.id,
