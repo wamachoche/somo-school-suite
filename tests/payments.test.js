@@ -176,7 +176,7 @@ test('mpesa callback marks a verified payment as success', async () => {
   assert.equal(cb.status, 200);
   const tx = await firstTransaction(client);
   assert.equal(tx.status, 'success');
-  assert.match(tx.mpesaReceipt, /^QKwsCOTEST\d+$/);
+  assert.match(tx.mpesaReceipt, /^QKws_CO_TEST_\d+$/);
 });
 
 test('mpesa callback with a wrong secret is refused and changes nothing', async () => {
@@ -217,7 +217,7 @@ test('a settled mpesa transaction cannot be changed by a second callback', async
   await client.post(callbackUrl, stkBody(checkoutId, { ResultCode: 1, ResultDesc: 'late failure' }));
   const tx = await firstTransaction(client);
   assert.equal(tx.status, 'success');
-  assert.match(tx.mpesaReceipt, /^QKwsCOTEST\d+$/);
+  assert.match(tx.mpesaReceipt, /^QKws_CO_TEST_\d+$/);
 });
 
 test('one receipt number cannot settle two transactions', async () => {
