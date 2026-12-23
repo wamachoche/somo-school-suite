@@ -6,6 +6,22 @@ import { optionalDate, text } from '../util.js';
 import { canManage } from '../../src/lib/rules.js';
 import { isEmailConfigured, sendEmail } from '../email.js';
 import { isSmsConfigured, sendSms } from '../sms.js';
+import { assertStaffRole, escapeHtml } from '../safety.js';
+
+// A teacher works with their own classes only. A parent or learner sees only
+// their own linked learner. Other staff roles see the whole school.
+function mayUseClass(request, classId) {
+  if (request.user.role !== 'teacher') return true;
+  return (request.links?.classIds || []).includes(classId);
+}
+
+function mayViewLearner(request, learner) {
+  const role = request.user.role;
+  if (role === 'parent' || role === 'student') {
+    return (request.links?.learnerIds || []).includes(learner.id);
+  }
+  return mayUseClass(request, learner.class_id);
+}
 
 const STATUSES = ['present', 'absent', 'late', 'excused'];
 
@@ -15,8 +31,10 @@ export default async function attendanceRoutes(app) {
   // Student register for a class on a date.
   app.get('/api/attendance/students', async (request) => {
     assertArea(request.user, 'attendance');
+    assertStaffRole(request.user.role, 'Only school staff can open a class register.');
     const { classId, date } = request.query || {};
     if (!isUuid(classId)) bad('Choose a class.');
+    if (!mayUseClass(request, classId)) notFound();
     const onDate = optionalDate(date, 'date') || new Date().toISOString().slice(0, 10);
     // learners in the class
     const learners = await db.query(
@@ -47,15 +65,16 @@ export default async function attendanceRoutes(app) {
   // Upsert one learner's status for a date.
   app.post('/api/attendance/students', async (request) => {
     assertArea(request.user, 'attendance');
+    assertStaffRole(request.user.role, 'Only school staff can record attendance.');
     const body = request.body || {};
     if (!isUuid(body.learnerId)) bad('Choose a learner.');
     const onDate = optionalDate(body.date, 'date') || new Date().toISOString().slice(0, 10);
     if (!STATUSES.includes(body.status)) bad('Choose present, absent, late or excused.');
     const learner = await db.query(
-      'select id from learners where id = $1 and school_id = $2 and deleted_at is null',
+      'select id, class_id from learners where id = $1 and school_id = $2 and deleted_at is null',
       [body.learnerId, request.user.schoolId]
     );
-    if (!learner.rowCount) notFound();
+    if (!learner.rowCount || !mayUseClass(request, learner.rows[0].class_id)) notFound();
 
     const saved = await db.query(
       `insert into student_attendance (school_id, learner_id, on_date, status, note, recorded_by)
@@ -84,6 +103,7 @@ export default async function attendanceRoutes(app) {
     assertArea(request.user, 'attendance');
     const body = request.body || {};
     const onDate = optionalDate(body.date, 'date') || new Date().toISOString().slice(0, 10);
+    assertStaffRole(request.user.role, 'Only school staff can record attendance.');
     const records = Array.isArray(body.records) ? body.records : [];
     if (!records.length) bad('Add at least one record.');
     if (records.length > 200) bad('Too many records at once.');
@@ -92,9 +112,9 @@ export default async function attendanceRoutes(app) {
     const candidateIds = [...new Set(records.map((r) => r?.learnerId).filter(isUuid))];
     const valid = candidateIds.length
       ? new Set((await db.query(
-          'select id from learners where school_id = $1 and id = any($2::uuid[]) and deleted_at is null',
+          'select id, class_id from learners where school_id = $1 and id = any($2::uuid[]) and deleted_at is null',
           [request.user.schoolId, candidateIds]
-        )).rows.map((r) => r.id))
+        )).rows.filter((r) => mayUseClass(request, r.class_id)).map((r) => r.id))
       : new Set();
     const toInsert = records.filter((r) => isUuid(r?.learnerId) && STATUSES.includes(r?.status) && valid.has(r.learnerId));
     let saved = 0;
@@ -134,10 +154,10 @@ export default async function attendanceRoutes(app) {
     const { learnerId, from, to } = request.query || {};
     if (!isUuid(learnerId)) bad('Choose a learner.');
     const learner = await db.query(
-      'select id from learners where id = $1 and school_id = $2 and deleted_at is null',
+      'select id, class_id from learners where id = $1 and school_id = $2 and deleted_at is null',
       [learnerId, request.user.schoolId]
     );
-    if (!learner.rowCount) notFound();
+    if (!learner.rowCount || !mayViewLearner(request, learner.rows[0])) notFound();
     const fromDate = optionalDate(from, 'from date') || '2000-01-01';
     const toDate = optionalDate(to, 'to date') || new Date().toISOString().slice(0, 10);
     const rows = await db.query(
@@ -162,6 +182,7 @@ export default async function attendanceRoutes(app) {
   // Staff register for a date.
   app.get('/api/attendance/staff', async (request) => {
     assertArea(request.user, 'attendance');
+    assertStaffRole(request.user.role, 'Only school staff can see the staff register.');
     const onDate = optionalDate(request.query?.date, 'date') || new Date().toISOString().slice(0, 10);
     const staff = await db.query(
       'select id, user_id, name, employee_no from staff where school_id = $1 and status = $2 order by name',
@@ -220,11 +241,14 @@ export default async function attendanceRoutes(app) {
   });
 
   // Send an email to parents of learners marked absent on a date.
-  app.post('/api/attendance/alerts', async (request) => {
+  app.post('/api/attendance/alerts', { config: { rateLimit: { max: 5, timeWindow: '1 minute' } } }, async (request) => {
     assertArea(request.user, 'attendance');
+    assertStaffRole(request.user.role, 'Only school staff can send absence alerts.');
     const body = request.body || {};
     const onDate = optionalDate(body.date, 'date') || new Date().toISOString().slice(0, 10);
     const classId = body.classId;
+    // A teacher may alert the parents of their own classes only.
+    if (request.user.role === 'teacher' && !(isUuid(classId) && mayUseClass(request, classId))) notFound();
 
     const where = ['sa.school_id = $1', 'sa.on_date = $2', "sa.status = 'absent'"];
     const params = [request.user.schoolId, onDate];
@@ -251,7 +275,7 @@ export default async function attendanceRoutes(app) {
         const res = await sendEmail({
           to: r.email,
           subject: `Absence notice: ${r.learner_name}`,
-          html: `<p>${r.learner_name} was marked absent on ${onDate}.</p><p>If this is a mistake, contact the school office.</p>`,
+          html: `<p>${escapeHtml(r.learner_name)} was marked absent on ${onDate}.</p><p>If this is a mistake, contact the school office.</p>`,
           text: `${r.learner_name} was marked absent on ${onDate}.`,
         });
         if (!res.error) sent += 1;

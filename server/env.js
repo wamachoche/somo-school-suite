@@ -20,6 +20,11 @@ const APP_KEYS = new Set([
   'OCI_S3_SECRET_ACCESS_KEY',
   'R2_ACCESS_KEY_ID',
   'R2_SECRET_ACCESS_KEY',
+  // M-Pesa and SMS. Their names look like credentials, so they must be listed
+  // here or start-up would remove them and the features would stay off.
+  'MPESA_CONSUMER_SECRET',
+  'MPESA_CALLBACK_SECRET',
+  'AT_API_KEY',
 ]);
 
 // A name that looks like a credential. None of the keys above match.

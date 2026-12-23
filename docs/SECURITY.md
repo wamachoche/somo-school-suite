@@ -126,7 +126,31 @@ The static site must send the CSP, `X-Frame-Options`, `Referrer-Policy`,
 ## Not in place
 
 - No encrypted backup schedule and no restore drill is documented yet.
-- No email delivery, so there is no self-service password reset link. A
+- Self-service password reset depends on the email provider being configured. A
   password change needs the current password.
 - No CSV import endpoint exists; CSV export is browser-side and quotes cells
   that start with `=`, `+`, `-` or `@`.
+
+## Hardening of accounts, files, payments and messaging
+
+- **Roles.** Only a `super_admin` can create or promote a `super_admin`. You
+  cannot change your own role, and the last manager of a school cannot be
+  demoted, disabled or deleted. Sessions are revoked when a password, role or
+  status changes, or when an account is deleted.
+- **M-Pesa callback.** The callback lives at `/api/mpesa/callback/<secret>`
+  (set `MPESA_CALLBACK_SECRET` in Render). A wrong secret gets 404. A claimed
+  success must match the amount that was requested, must carry a receipt, and is
+  confirmed with Safaricom's STK query before it is saved. A receipt number can
+  settle only one transaction (migration 011). Settled transactions never change.
+- **Files.** Object keys must be `schools/<schoolId>/<documents|resources>/<name>`.
+  Other schools' keys return 404. Documents are for school managers, head
+  teacher, deputy and registrar; resources can be read by every signed-in role
+  and written by managers, leaders and teachers. Uploads are limited to PDF,
+  JPEG/PNG/WebP, plain text, CSV and Word/Excel/PowerPoint files.
+- **Messaging and AI.** SMS is limited to 10 requests a minute, 50 recipients,
+  Kenyan numbers only. The test email goes only to the signed-in user. The AI
+  assistant is for staff only, accepts only user/assistant messages and is
+  rate-limited. Students and parents cannot record attendance or send alerts.
+- **Not yet done.** A paid M-Pesa transaction is not yet linked to an invoice;
+  medical and discipline records do not yet check the learner belongs to the
+  school; the DB-backed tests have not been run in this environment.

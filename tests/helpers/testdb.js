@@ -7,7 +7,7 @@ import { createPool, migrate } from '../../server/db.js';
 
 export async function startTestDatabase() {
   const dir = await mkdtemp(path.join(tmpdir(), 'somo-pg-'));
-  const port = 55432 + Math.floor(Math.random() * 400);
+  const port = 20000 + ((process.pid * 7 + Math.floor(Math.random() * 20000)) % 30000);
   const server = new EmbeddedPostgres({
     databaseDir: dir,
     user: 'postgres',

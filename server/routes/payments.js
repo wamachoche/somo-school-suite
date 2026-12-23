@@ -5,6 +5,7 @@ import { isUuid } from '../rows.js';
 import { pageWindow, requiredText, text } from '../util.js';
 import { canManage } from '../../src/lib/rules.js';
 import { mpesaConfigured, stkPush } from '../mpesa.js';
+import { MPESA_MAX_AMOUNT, assertStaffRole, normalizeKenyanPhone } from '../safety.js';
 
 export default async function paymentsRoutes(app) {
   const db = app.db;
@@ -13,6 +14,8 @@ export default async function paymentsRoutes(app) {
 
   app.get('/api/mpesa/transactions', async (request) => {
     assertArea(request.user, 'fees');
+    // Phone numbers and receipts are for the school office, not for parents.
+    assertStaffRole(request.user.role, 'Only school staff can see M-Pesa transactions.');
     const total = await db.query('select count(*)::int as n from mpesa_transactions where school_id = $1', [request.user.schoolId]);
     const window = pageWindow(total.rows[0].n, request.query?.page, request.query?.size);
     const rows = await db.query(
@@ -22,14 +25,17 @@ export default async function paymentsRoutes(app) {
     return { transactions: rows.rows.map(txDto), page: window.page, pages: window.pages, total: total.rows[0].n };
   });
 
-  app.post('/api/mpesa/stkpush', async (request) => {
+  app.post('/api/mpesa/stkpush', { config: { rateLimit: { max: Number(process.env.STK_RATE_MAX) || 10, timeWindow: '1 minute' } } }, async (request) => {
     if (!canManage(request.user.role)) throw new AppError(403, 'area_denied', 'Only a school admin can initiate payments.');
     assertArea(request.user, 'fees');
     if (!mpesaConfigured()) throw new AppError(503, 'not_configured', 'M-Pesa is not configured.');
     const body = request.body || {};
-    const phone = requiredText(body.phone, 'phone', 20).replace(/\D/g, '');
+    const phone = normalizeKenyanPhone(requiredText(body.phone, 'phone', 20));
+    if (!phone) bad('Enter a Kenyan mobile number, for example 0712 345 678.');
     const amount = Number(body.amount);
-    if (!amount || amount <= 0) bad('Enter a valid amount.');
+    if (!Number.isInteger(amount) || amount < 1 || amount > MPESA_MAX_AMOUNT) {
+      bad(`Enter a whole amount from 1 to ${MPESA_MAX_AMOUNT} Ksh.`);
+    }
     const accountReference = text(body.accountReference, 40) || 'School Fees';
     const description = text(body.description, 80) || 'School fees payment';
     const inserted = await db.query(
@@ -50,29 +56,6 @@ export default async function paymentsRoutes(app) {
     );
     await audit(db, { schoolId: request.user.schoolId, actorId: request.user.id, action: 'mpesa.stkpush', table: 'mpesa_transactions', rowId: inserted.rows[0].id, after: { phone, amount }, ip: request.ip });
     return { ok: true, checkoutRequestId: data.CheckoutRequestID, customerMessage: data.CustomerMessage };
-  });
-
-  // Daraja callback (no auth)
-  app.post('/api/mpesa/callback', async (request) => {
-    const body = request.body || {};
-    const stk = body?.Body?.stkCallback;
-    if (!stk) return { ResultCode: 0, ResultDesc: 'Accepted' };
-    const checkoutId = stk.CheckoutRequestID;
-    const resultCode = stk.ResultCode;
-    const resultDesc = stk.ResultDesc;
-    let receipt = null;
-    if (Array.isArray(stk.CallbackMetadata?.Item)) {
-      const item = stk.CallbackMetadata.Item.find((i) => i.Name === 'MpesaReceiptNumber');
-      if (item) receipt = item.Value;
-    }
-    const status = resultCode === 0 ? 'success' : (resultCode === 1032 ? 'cancelled' : 'failed');
-    await db.query(
-      `update mpesa_transactions
-         set status=$2, result_code=$3, result_desc=$4, mpesa_receipt=$5, updated_at=now()
-       where checkout_request_id=$1`,
-      [checkoutId, status, resultCode, resultDesc, receipt]
-    );
-    return { ResultCode: 0, ResultDesc: 'Accepted' };
   });
 }
 

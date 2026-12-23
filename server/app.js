@@ -19,6 +19,7 @@ import inventoryRoutes from './routes/inventory.js';
 import modulesRoutes from './routes/modules.js';
 import schoolsRoutes from './routes/schools.js';
 import paymentsRoutes from './routes/payments.js';
+import mpesaCallbackRoutes from './routes/mpesaCallback.js';
 import smsRoutes from './routes/sms.js';
 import attendanceRoutes from './routes/attendance.js';
 import userRoutes from './routes/users.js';
@@ -96,6 +97,11 @@ export async function buildApp({ db, logger = false } = {}) {
   // Sign-in is the only public part. It sets the session cookie.
   await app.register(async (api) => {
     await publicRoutes(api);
+  });
+
+  // Safaricom calls this with no session. It is guarded by a secret in the URL.
+  await app.register(async (api) => {
+    await mpesaCallbackRoutes(api);
   });
 
   // Everything else needs a session. Writes also need the CSRF token.
