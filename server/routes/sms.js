@@ -12,7 +12,7 @@ export default async function smsRoutes(app) {
   app.get('/api/sms/status', async () => ({ configured: isSmsConfigured() }));
 
   // A person can send at most 10 batches a minute, and 50 numbers a batch.
-  const limited = { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } };
+  const limited = { config: { rateLimit: { max: Number(process.env.SMS_RATE_MAX) || 10, timeWindow: '1 minute' } } };
 
   app.post('/api/sms/send', limited, async (request) => {
     if (!canManage(request.user.role)) throw new AppError(403, 'area_denied', 'Only a school admin can send SMS.');

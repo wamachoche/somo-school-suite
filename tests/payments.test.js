@@ -10,6 +10,8 @@ process.env.MPESA_CONSUMER_KEY = 'test-key';
 process.env.MPESA_CONSUMER_SECRET = 'test-secret';
 process.env.MPESA_PASSKEY = 'test-passkey';
 process.env.MPESA_SHORTCODE = '174379';
+process.env.STK_RATE_MAX = '1000';
+process.env.SMS_RATE_MAX = '1000';
 const CALLBACK_SECRET = 'test-callback-secret-value';
 process.env.MPESA_CALLBACK_SECRET = CALLBACK_SECRET;
 process.env.MPESA_CALLBACK_URL = `https://example.com/api/mpesa/callback/${CALLBACK_SECRET}`;
@@ -146,7 +148,7 @@ const stkBody = (checkoutId, over = {}) => ({
       CallbackMetadata: {
         Item: [
           { Name: 'Amount', Value: 500 },
-          { Name: 'MpesaReceiptNumber', Value: 'QK12ABC' },
+          { Name: 'MpesaReceiptNumber', Value: `QK${checkoutId.replace(/\W/g, '')}` },
           { Name: 'PhoneNumber', Value: 254712345678 },
         ],
       },
@@ -174,7 +176,7 @@ test('mpesa callback marks a verified payment as success', async () => {
   assert.equal(cb.status, 200);
   const tx = await firstTransaction(client);
   assert.equal(tx.status, 'success');
-  assert.equal(tx.mpesaReceipt, 'QK12ABC');
+  assert.match(tx.mpesaReceipt, /^QKwsCOTEST\d+$/);
 });
 
 test('mpesa callback with a wrong secret is refused and changes nothing', async () => {
@@ -215,7 +217,7 @@ test('a settled mpesa transaction cannot be changed by a second callback', async
   await client.post(callbackUrl, stkBody(checkoutId, { ResultCode: 1, ResultDesc: 'late failure' }));
   const tx = await firstTransaction(client);
   assert.equal(tx.status, 'success');
-  assert.equal(tx.mpesaReceipt, 'QK12ABC');
+  assert.match(tx.mpesaReceipt, /^QKwsCOTEST\d+$/);
 });
 
 test('one receipt number cannot settle two transactions', async () => {

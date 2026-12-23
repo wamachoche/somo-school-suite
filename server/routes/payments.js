@@ -25,7 +25,7 @@ export default async function paymentsRoutes(app) {
     return { transactions: rows.rows.map(txDto), page: window.page, pages: window.pages, total: total.rows[0].n };
   });
 
-  app.post('/api/mpesa/stkpush', { config: { rateLimit: { max: 10, timeWindow: '1 minute' } } }, async (request) => {
+  app.post('/api/mpesa/stkpush', { config: { rateLimit: { max: Number(process.env.STK_RATE_MAX) || 10, timeWindow: '1 minute' } } }, async (request) => {
     if (!canManage(request.user.role)) throw new AppError(403, 'area_denied', 'Only a school admin can initiate payments.');
     assertArea(request.user, 'fees');
     if (!mpesaConfigured()) throw new AppError(503, 'not_configured', 'M-Pesa is not configured.');
