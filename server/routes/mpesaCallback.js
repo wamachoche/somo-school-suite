@@ -8,10 +8,57 @@
 // settle one transaction.
 import { AppError } from '../errors.js';
 import { audit } from '../audit.js';
+import { tx } from '../db.js';
 import { stkQuery } from '../mpesa.js';
 import { callbackClaimsPayment, parseStkCallback, secretMatches } from '../safety.js';
 
 const ACK = { ResultCode: 0, ResultDesc: 'Accepted' };
+
+// Credit the invoice the payment was started for. It never throws for a
+// business reason: if the money cannot be applied, the transaction stays
+// "success" with a note, and the office records the payment by hand.
+async function creditInvoice(client, row, receipt, ip) {
+  const note = async (message) => {
+    await client.query('update mpesa_transactions set result_desc = $2 where id = $1', [row.id, message]);
+  };
+  const reference = String(receipt || '').trim().toUpperCase();
+  if (!/^[A-Z0-9-]{2,60}$/.test(reference)) return note('Paid, but the receipt number is unusual. Record it on the invoice by hand.');
+
+  // Lock the invoice, so two payments cannot both use the same balance.
+  const locked = await client.query('select * from invoices where id = $1 and school_id = $2 for update', [
+    row.invoice_id,
+    row.school_id,
+  ]);
+  if (!locked.rowCount) return note('Paid, but the invoice no longer exists. Record it by hand.');
+  const paid = await client.query('select coalesce(sum(amount), 0)::int as paid from payments where invoice_id = $1', [
+    row.invoice_id,
+  ]);
+  const balance = Math.max(0, locked.rows[0].total - paid.rows[0].paid);
+  const amount = Number(row.amount);
+  if (!Number.isInteger(amount) || amount < 1 || amount > balance) {
+    return note('Paid, but it is more than the invoice balance. Record it by hand.');
+  }
+
+  const inserted = await client.query(
+    `insert into payments (school_id, invoice_id, amount, method, reference, paid_on, recorded_by)
+     values ($1, $2, $3, 'M-Pesa', $4, current_date, null)
+     on conflict do nothing
+     returning id`,
+    [row.school_id, row.invoice_id, amount, reference]
+  );
+  if (!inserted.rowCount) return note('Paid, but this receipt number is already on a payment. Check the invoice.');
+
+  await client.query('update mpesa_transactions set applied_payment_id = $2 where id = $1', [row.id, inserted.rows[0].id]);
+  await audit(client, {
+    schoolId: row.school_id,
+    actorId: null,
+    action: 'payment.create',
+    table: 'payments',
+    rowId: inserted.rows[0].id,
+    after: { invoiceId: row.invoice_id, amount, method: 'M-Pesa', reference },
+    ip,
+  });
+}
 
 export default async function mpesaCallbackRoutes(app) {
   const db = app.db;
@@ -57,16 +104,17 @@ export default async function mpesaCallbackRoutes(app) {
     }
 
     try {
-      const updated = await db.query(
-        `update mpesa_transactions
-            set status = $2, result_code = $3, result_desc = $4, mpesa_receipt = $5,
-                verified_at = case when $6 then now() else null end, updated_at = now()
-          where id = $1 and status = 'pending'
-          returning id`,
-        [row.id, status, parsed.resultCode, desc, status === 'success' ? parsed.receipt : null, verified]
-      );
-      if (updated.rowCount) {
-        await audit(db, {
+      await tx(db, async (client) => {
+        const updated = await client.query(
+          `update mpesa_transactions
+              set status = $2, result_code = $3, result_desc = $4, mpesa_receipt = $5,
+                  verified_at = case when $6 then now() else null end, updated_at = now()
+            where id = $1 and status = 'pending'
+            returning id`,
+          [row.id, status, parsed.resultCode, desc, status === 'success' ? parsed.receipt : null, verified]
+        );
+        if (!updated.rowCount) return;
+        await audit(client, {
           schoolId: row.school_id,
           actorId: null,
           action: `mpesa.${status}`,
@@ -75,7 +123,10 @@ export default async function mpesaCallbackRoutes(app) {
           after: { amount: Number(row.amount), receipt: status === 'success' ? parsed.receipt : null },
           ip: request.ip,
         });
-      }
+        if (verified && row.invoice_id) {
+          await creditInvoice(client, row, parsed.receipt, request.ip);
+        }
+      });
     } catch (error) {
       if (error.code !== '23505') throw error;
       // This receipt already settled another transaction. Refuse the replay.

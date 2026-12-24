@@ -297,3 +297,76 @@ test('stk push and sms require admin', async () => {
   const sms = await loginRes.client.post('/api/sms/send', { to: '254712345678', message: 'hi' });
   assert.equal(sms.status, 403);
 });
+// ---------- invoice link and learner checks ----------
+
+async function schoolWithInvoice(name, email) {
+  const { client } = await registerSchool(name, email);
+  const boot = await client.get('/api/bootstrap');
+  const g7 = boot.body.classes.find((c) => c.name === 'Grade 7');
+  const added = await client.post('/api/learners', { name: 'Amina Achieng', classId: g7.id });
+  assert.equal(added.status, 200, JSON.stringify(added.body));
+  return { client, learner: added.body.learner, invoice: added.body.invoice };
+}
+
+const stkFor = (checkoutId, amount) =>
+  stkBody(checkoutId, {
+    CallbackMetadata: { Item: [{ Name: 'Amount', Value: amount }, { Name: 'MpesaReceiptNumber', Value: `QKINV${checkoutId.replace(/\W/g, '')}` }] },
+  });
+
+test('a verified M-Pesa payment is credited to the invoice it was started for', async () => {
+  globalThis.__mpesaQueryCode = 0;
+  const { client, invoice } = await schoolWithInvoice('Inv Credit School', 'admin@invcredit.ac.ke');
+  const push = await client.post('/api/mpesa/stkpush', { phone: '0712345678', amount: 1000, invoiceId: invoice.id });
+  assert.equal(push.status, 200, JSON.stringify(push.body));
+  await client.post(callbackUrl, stkFor(push.body.checkoutRequestId, 1000));
+
+  const tx = await firstTransaction(client);
+  assert.equal(tx.status, 'success');
+  assert.equal(tx.credited, true);
+  const after = await client.get(`/api/invoices?learnerId=${invoice.learnerId}`);
+  const mine = (after.body.invoices || []).find((i) => i.id === invoice.id);
+  assert.ok(mine, JSON.stringify(after.body));
+  assert.equal(mine.paid, 1000);
+  assert.equal(mine.payments[0].method, 'M-Pesa');
+
+  // A replayed callback must not credit twice.
+  await client.post(callbackUrl, stkFor(push.body.checkoutRequestId, 1000));
+  const again = await client.get(`/api/invoices?learnerId=${invoice.learnerId}`);
+  assert.equal(again.body.invoices.find((i) => i.id === invoice.id).paid, 1000);
+});
+
+test('a failed or forged M-Pesa callback does not credit the invoice', async () => {
+  globalThis.__mpesaQueryCode = 0;
+  const { client, invoice } = await schoolWithInvoice('Inv Forged School', 'admin@invforged.ac.ke');
+  const push = await client.post('/api/mpesa/stkpush', { phone: '0712345678', amount: 1000, invoiceId: invoice.id });
+  await client.post(callbackUrl, stkFor(push.body.checkoutRequestId, 5));
+  const tx = await firstTransaction(client);
+  assert.equal(tx.status, 'failed');
+  assert.equal(tx.credited, false);
+  const after = await client.get(`/api/invoices?learnerId=${invoice.learnerId}`);
+  assert.equal(after.body.invoices.find((i) => i.id === invoice.id).paid, 0);
+});
+
+test('stk push refuses another school invoice and an amount over the balance', async () => {
+  const one = await schoolWithInvoice('Inv One School', 'admin@invone.ac.ke');
+  const two = await schoolWithInvoice('Inv Two School', 'admin@invtwo.ac.ke');
+  const other = await two.client.post('/api/mpesa/stkpush', { phone: '0712345678', amount: 100, invoiceId: one.invoice.id });
+  assert.equal(other.status, 404);
+  const over = await one.client.post('/api/mpesa/stkpush', { phone: '0712345678', amount: one.invoice.total + 1, invoiceId: one.invoice.id });
+  assert.equal(over.status, 400);
+  const junk = await one.client.post('/api/mpesa/stkpush', { phone: '0712345678', amount: 100, invoiceId: 'nope' });
+  assert.equal(junk.status, 400);
+});
+
+test('medical and discipline records only accept a learner of the same school', async () => {
+  const one = await schoolWithInvoice('Rec One School', 'admin@recone.ac.ke');
+  const two = await schoolWithInvoice('Rec Two School', 'admin@rectwo.ac.ke');
+  const foreign = await two.client.post('/api/medical', { learnerId: one.learner.id, condition: 'Asthma' });
+  assert.equal(foreign.status, 400);
+  const foreignCase = await two.client.post('/api/discipline', { learnerId: one.learner.id, incident: 'Late' });
+  assert.equal(foreignCase.status, 400);
+  const bad = await two.client.post('/api/medical', { learnerId: 'nope', condition: 'Asthma' });
+  assert.equal(bad.status, 400);
+  const own = await two.client.post('/api/medical', { learnerId: two.learner.id, condition: 'Asthma' });
+  assert.equal(own.status, 200, JSON.stringify(own.body));
+});

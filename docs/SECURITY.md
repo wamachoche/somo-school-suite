@@ -151,6 +151,10 @@ The static site must send the CSP, `X-Frame-Options`, `Referrer-Policy`,
   Kenyan numbers only. The test email goes only to the signed-in user. The AI
   assistant is for staff only, accepts only user/assistant messages and is
   rate-limited. Students and parents cannot record attendance or send alerts.
-- **Not yet done.** A paid M-Pesa transaction is not yet linked to an invoice;
-  medical and discipline records do not yet check the learner belongs to the
-  school; the DB-backed tests have not been run in this environment.
+- **Invoices.** An STK push may name an invoice of the same school, for no more
+  than its balance. A verified payment is credited to it once, as an `M-Pesa`
+  payment with the receipt number. If it cannot be applied (balance changed,
+  receipt already used), the transaction stays `success` with a note and the
+  office records it by hand.
+- **Records.** Medical and discipline records accept only a learner of the same
+  school.

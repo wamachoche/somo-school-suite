@@ -20,6 +20,15 @@ function crud(app, base, table, createFields, dto) {
     const body = request.body || {};
     const cols = createFields(body);
     if (!cols) bad('Missing required fields.');
+    // A record may only point at a learner of this school.
+    if (body.learnerId) {
+      if (!isUuid(body.learnerId)) bad('Choose a valid learner.');
+      const learner = await app.db.query(
+        'select 1 from learners where id = $1 and school_id = $2 and deleted_at is null',
+        [body.learnerId, request.user.schoolId]
+      );
+      if (!learner.rowCount) bad('That learner was not found in your school.');
+    }
     const keys = Object.keys(cols);
     const vals = keys.map((k) => cols[k]);
     const placeholders = keys.map((_, i) => `$${i + 2}`).join(', ');
