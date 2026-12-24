@@ -310,12 +310,12 @@ async function schoolWithInvoice(name, email) {
 
 const stkFor = (checkoutId, amount) =>
   stkBody(checkoutId, {
-    CallbackMetadata: { Item: [{ Name: 'Amount', Value: amount }, { Name: 'MpesaReceiptNumber', Value: `QKINV${checkoutId.replace(/\W/g, '')}` }] },
+    CallbackMetadata: { Item: [{ Name: 'Amount', Value: amount }, { Name: 'MpesaReceiptNumber', Value: `QKINV${checkoutId.replace(/[^A-Za-z0-9]/g, '').toUpperCase()}` }] },
   });
 
 test('a verified M-Pesa payment is credited to the invoice it was started for', async () => {
   globalThis.__mpesaQueryCode = 0;
-  const { client, invoice } = await schoolWithInvoice('Inv Credit School', 'admin@invcredit.ac.ke');
+  const { client, learner, invoice } = await schoolWithInvoice('Inv Credit School', 'admin@invcredit.ac.ke');
   const push = await client.post('/api/mpesa/stkpush', { phone: '0712345678', amount: 1000, invoiceId: invoice.id });
   assert.equal(push.status, 200, JSON.stringify(push.body));
   await client.post(callbackUrl, stkFor(push.body.checkoutRequestId, 1000));
@@ -323,7 +323,7 @@ test('a verified M-Pesa payment is credited to the invoice it was started for', 
   const tx = await firstTransaction(client);
   assert.equal(tx.status, 'success');
   assert.equal(tx.credited, true);
-  const after = await client.get(`/api/invoices?learnerId=${invoice.learnerId}`);
+  const after = await client.get(`/api/invoices?learnerId=${learner.id}`);
   const mine = (after.body.invoices || []).find((i) => i.id === invoice.id);
   assert.ok(mine, JSON.stringify(after.body));
   assert.equal(mine.paid, 1000);
@@ -331,19 +331,19 @@ test('a verified M-Pesa payment is credited to the invoice it was started for', 
 
   // A replayed callback must not credit twice.
   await client.post(callbackUrl, stkFor(push.body.checkoutRequestId, 1000));
-  const again = await client.get(`/api/invoices?learnerId=${invoice.learnerId}`);
+  const again = await client.get(`/api/invoices?learnerId=${learner.id}`);
   assert.equal(again.body.invoices.find((i) => i.id === invoice.id).paid, 1000);
 });
 
 test('a failed or forged M-Pesa callback does not credit the invoice', async () => {
   globalThis.__mpesaQueryCode = 0;
-  const { client, invoice } = await schoolWithInvoice('Inv Forged School', 'admin@invforged.ac.ke');
+  const { client, learner, invoice } = await schoolWithInvoice('Inv Forged School', 'admin@invforged.ac.ke');
   const push = await client.post('/api/mpesa/stkpush', { phone: '0712345678', amount: 1000, invoiceId: invoice.id });
   await client.post(callbackUrl, stkFor(push.body.checkoutRequestId, 5));
   const tx = await firstTransaction(client);
   assert.equal(tx.status, 'failed');
   assert.equal(tx.credited, false);
-  const after = await client.get(`/api/invoices?learnerId=${invoice.learnerId}`);
+  const after = await client.get(`/api/invoices?learnerId=${learner.id}`);
   assert.equal(after.body.invoices.find((i) => i.id === invoice.id).paid, 0);
 });
 
