@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { canManage } from '../lib/rules.js';
 import { useStore, allSubjects, marksFor } from '../lib/store.jsx';
 import { CLASSES, TERMS, classById, gradeOf, CBE_LABEL, cbeGrade, kcseGrade } from '../lib/seed.js';
+import GradingScale from './GradingScale.jsx';
 import { PageHead, GradeBadge, Empty } from './ui.jsx';
 
 export default function Academics() {
-  const { data, addArea, removeArea, setMark } = useStore();
+  const { data, addArea, removeArea, setMark, session } = useStore();
   const [tab, setTab] = useState('marks');
   const [cls, setCls] = useState('g7');
   const [term, setTerm] = useState('Term 2');
@@ -97,10 +99,7 @@ export default function Academics() {
 
             <div className="panel-body" style={{ paddingBottom: '0.4rem' }}>
               <p style={{ fontSize: '0.8rem', color: 'var(--muted)', marginBottom: '0.6rem' }}>
-                Marks are out of 100 and save as you type. {info.curriculum === 'CBE'
-                  ? 'CBE levels: EE 80+ · ME 65–79 · AE 50–64 · BE below 50.'
-                  : '8-4-4 grades run from A (80+) to E (below 30).'}
-              </p>
+                Marks are out of 100 and save as you type. Grade boundaries are listed under How grading works.</p>
             </div>
 
             <div className="table-wrap">
@@ -276,14 +275,7 @@ export default function Academics() {
             <div className="panel">
               <div className="panel-head"><h3>How grading works</h3></div>
               <div className="panel-body" style={{ fontSize: '0.84rem', color: 'var(--ink-2)' }}>
-                <p style={{ marginBottom: '0.6rem' }}>
-                  <b>CBE:</b> EE is 80 and above, ME is 65–79, AE is 50–64, BE is
-                  below 50.
-                </p>
-                <p>
-                  <b>8-4-4:</b> A 80+, A- 75+, B+ 70+, B 65+, B- 60+, C+ 55+, C
-                  50+, C- 45+, D+ 40+, D 35+, D- 30+, E below 30.
-                </p>
+                <GradingScale curriculum={info.curriculum} canEdit={canManage(session?.role)} onMessage={say} />
                 <p style={{ marginTop: '0.6rem', color: 'var(--muted)' }}>
                   A class mean example now: {avg ?? '–'} → {avg !== null ? (info.curriculum === 'CBE' ? CBE_LABEL[cbeGrade(avg)] : kcseGrade(avg)) : 'no marks'}.
                 </p>
