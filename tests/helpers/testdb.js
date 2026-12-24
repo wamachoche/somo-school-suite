@@ -25,6 +25,8 @@ export async function startTestDatabase() {
   const url = `postgres://postgres:postgres@127.0.0.1:${port}/somo_test`;
   process.env.DATABASE_URL = url;
   const pool = createPool(url);
+  // A connection cut during shutdown must not crash the test run.
+  pool.on('error', () => {});
   await migrate(pool);
 
   return {
