@@ -7,6 +7,7 @@ import { tx } from '../db.js';
 import { audit } from '../audit.js';
 import { learnerDto } from '../dto.js';
 import { currentTerm, isUuid, loadLearner } from '../rows.js';
+import { createTermInvoice } from '../fees.js';
 import { optionalPhone, optionalYear, pageWindow, requiredText, text } from '../util.js';
 
 const GENDERS = ['F', 'M'];
@@ -128,18 +129,12 @@ export default async function learnerRoutes(app) {
       const learner = inserted.rows[0];
 
       const term = await currentTerm(client, request.user.schoolId);
-      const total = cls.curriculum === 'CBE' ? 22500 : 28500;
-      const invoice = await client.query(
-        `insert into invoices (school_id, learner_id, term_id, total)
-         values ($1, $2, $3, $4) returning id`,
-        [request.user.schoolId, learner.id, term.id, total]
-      );
-      await client.query(
-        `insert into invoice_items (invoice_id, description, amount) values
-           ($1, 'Tuition', $2),
-           ($1, 'Activity & lunch', $3)`,
-        [invoice.rows[0].id, total - 4500, 4500]
-      );
+      const made = await createTermInvoice(client, {
+        schoolId: request.user.schoolId,
+        learnerId: learner.id,
+        termId: term.id,
+        cls,
+      });
 
       await audit(client, {
         schoolId: request.user.schoolId,
@@ -151,7 +146,7 @@ export default async function learnerRoutes(app) {
         ip: request.ip,
       });
 
-      return { learner, invoiceId: invoice.rows[0].id, total };
+      return { learner, invoiceId: made.id, total: made.total };
     });
 
     return {
@@ -201,15 +196,12 @@ export default async function learnerRoutes(app) {
           [request.user.schoolId, adm, name, classId, gender, guardian, phone, joined]
         );
         const learner = inserted.rows[0];
-        const total = curriculum === 'CBE' ? 22500 : 28500;
-        const invoice = await client.query(
-          `insert into invoices (school_id, learner_id, term_id, total) values ($1, $2, $3, $4) returning id`,
-          [request.user.schoolId, learner.id, term.id, total]
-        );
-        await client.query(
-          `insert into invoice_items (invoice_id, description, amount) values ($1, 'Tuition', $2), ($1, 'Activity & lunch', $3)`,
-          [invoice.rows[0].id, total - 4500, 4500]
-        );
+        await createTermInvoice(client, {
+          schoolId: request.user.schoolId,
+          learnerId: learner.id,
+          termId: term.id,
+          cls: { id: classId, curriculum },
+        });
         await audit(client, {
           schoolId: request.user.schoolId,
           actorId: request.user.id,

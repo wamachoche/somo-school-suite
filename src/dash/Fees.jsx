@@ -2,6 +2,9 @@ import { useMemo, useState } from 'react';
 import { useStore, invoiceFor, paidOf, balanceOf, collectionRate } from '../lib/store.jsx';
 import { CLASSES, classById, money } from '../lib/seed.js';
 import { PageHead, StatCard, Modal, Empty, NoLearner } from './ui.jsx';
+import FeeSetup from './FeeSetup.jsx';
+import { isDemoMode } from '../lib/api.js';
+import { canManage } from '../lib/rules.js';
 
 // Printed statements are HTML. Escape every value that comes from a record.
 const esc = (value) =>
@@ -315,6 +318,8 @@ export default function Fees() {
           <Statement invoice={statement.inv} learner={statement.l} />
         </Modal>
       )}
+
+      {canManage(role) && !isDemoMode() && <FeeSetup />}
 
       {toast && <div className="toast">{toast}</div>}
     </div>
