@@ -1,7 +1,7 @@
 import { assertArea } from '../access.js';
 import { AppError, bad, notFound } from '../errors.js';
 import { audit } from '../audit.js';
-import { isUuid } from '../rows.js';
+import { invoiceWithDetails, isUuid, loadInvoice } from '../rows.js';
 import { pageWindow, requiredText, text } from '../util.js';
 import { canManage } from '../../src/lib/rules.js';
 import { mpesaConfigured, stkPush } from '../mpesa.js';
@@ -36,12 +36,22 @@ export default async function paymentsRoutes(app) {
     if (!Number.isInteger(amount) || amount < 1 || amount > MPESA_MAX_AMOUNT) {
       bad(`Enter a whole amount from 1 to ${MPESA_MAX_AMOUNT} Ksh.`);
     }
+    // An invoice is optional. When given, it must be this school's and the
+    // payment may not exceed what is still owed on it.
+    let invoiceId = null;
+    if (body.invoiceId !== undefined && body.invoiceId !== null && body.invoiceId !== '') {
+      if (!isUuid(body.invoiceId)) bad('Choose a valid invoice.');
+      const invoice = await loadInvoice(db, request.user.schoolId, body.invoiceId);
+      const detail = await invoiceWithDetails(db, invoice);
+      if (amount > Number(detail.balance)) bad(`The amount is more than the balance of ${detail.balance} Ksh.`);
+      invoiceId = invoice.id;
+    }
     const accountReference = text(body.accountReference, 40) || 'School Fees';
     const description = text(body.description, 80) || 'School fees payment';
     const inserted = await db.query(
-      `insert into mpesa_transactions (school_id, phone, amount, account_reference, description, status)
-       values ($1,$2,$3,$4,$5,'pending') returning *`,
-      [request.user.schoolId, phone, amount, accountReference, description]
+      `insert into mpesa_transactions (school_id, phone, amount, account_reference, description, status, invoice_id)
+       values ($1,$2,$3,$4,$5,'pending',$6) returning *`,
+      [request.user.schoolId, phone, amount, accountReference, description, invoiceId]
     );
     let data;
     try {
@@ -54,11 +64,11 @@ export default async function paymentsRoutes(app) {
       `update mpesa_transactions set checkout_request_id=$2, merchant_request_id=$3, updated_at=now() where id=$1`,
       [inserted.rows[0].id, data.CheckoutRequestID || null, data.MerchantRequestID || null]
     );
-    await audit(db, { schoolId: request.user.schoolId, actorId: request.user.id, action: 'mpesa.stkpush', table: 'mpesa_transactions', rowId: inserted.rows[0].id, after: { phone, amount }, ip: request.ip });
+    await audit(db, { schoolId: request.user.schoolId, actorId: request.user.id, action: 'mpesa.stkpush', table: 'mpesa_transactions', rowId: inserted.rows[0].id, after: { phone, amount, invoiceId }, ip: request.ip });
     return { ok: true, checkoutRequestId: data.CheckoutRequestID, customerMessage: data.CustomerMessage };
   });
 }
 
 function txDto(row) {
-  return { id: row.id, phone: row.phone, amount: Number(row.amount), accountReference: row.account_reference, description: row.description, checkoutRequestId: row.checkout_request_id, status: row.status, resultCode: row.result_code, resultDesc: row.result_desc, mpesaReceipt: row.mpesa_receipt, createdAt: row.created_at };
+  return { id: row.id, phone: row.phone, amount: Number(row.amount), accountReference: row.account_reference, description: row.description, checkoutRequestId: row.checkout_request_id, status: row.status, resultCode: row.result_code, resultDesc: row.result_desc, mpesaReceipt: row.mpesa_receipt, invoiceId: row.invoice_id, credited: Boolean(row.applied_payment_id), createdAt: row.created_at };
 }
