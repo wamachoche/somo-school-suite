@@ -26,6 +26,7 @@ import userRoutes from './routes/users.js';
 import emailRoutes from './routes/email.js';
 import aiRoutes from './routes/ai.js';
 import storageRoutes from './routes/storage.js';
+import timetableRoutes from './routes/timetable.js';
 
 export async function buildApp({ db, logger = false } = {}) {
   if (!db) throw new Error('buildApp needs a database pool.');
@@ -137,6 +138,7 @@ export async function buildApp({ db, logger = false } = {}) {
     await emailRoutes(api);
     await aiRoutes(api);
     await storageRoutes(api);
+    await timetableRoutes(api);
   });
 
   return app;

@@ -1,16 +1,45 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useStore, allSubjects } from '../lib/store.jsx';
 import { CLASSES, classById } from '../lib/seed.js';
 import { DAYS, PERIODS, BREAKS, isBreak, PERIOD_NUMBERS, buildTimetable } from '../lib/schedule.js';
 import { PageHead } from './ui.jsx';
+import { apiRequest, isDemoMode } from '../lib/api.js';
+
+const WRITERS = ['super_admin', 'school_admin', 'admin', 'head_teacher', 'deputy_principal'];
 
 export default function Timetable() {
-  const { data } = useStore();
+  const { data, session } = useStore();
   const [cls, setCls] = useState(data.learners[0]?.cls || 'g7');
   const [seed, setSeed] = useState(7);
+  // Saved timetables by class, and whether the screen shows the saved one or a new draft.
+  const [saved, setSaved] = useState({});
+  const [showDraft, setShowDraft] = useState(false);
+  const [note, setNote] = useState('');
+  const canSave = !isDemoMode() && WRITERS.includes(session?.role);
+
+  useEffect(() => {
+    if (isDemoMode()) return;
+    apiRequest('/api/timetable')
+      .then((r) => setSaved(Object.fromEntries(Object.entries(r.timetables || {}).map(([k, v]) => [k, v.grid]))))
+      .catch(() => {});
+  }, []);
 
   const subjects = allSubjects(data, cls);
-  const grid = useMemo(() => buildTimetable(subjects, seed + cls.charCodeAt(0) * 13), [subjects, seed, cls]);
+  const generated = useMemo(() => buildTimetable(subjects, seed + cls.charCodeAt(0) * 13), [subjects, seed, cls]);
+  const grid = !showDraft && saved[cls] ? saved[cls] : generated;
+  const isSaved = !showDraft && Boolean(saved[cls]);
+
+  const save = async () => {
+    setNote('');
+    try {
+      await apiRequest(`/api/timetable/${cls}`, { method: 'PUT', body: { grid } });
+      setSaved((s) => ({ ...s, [cls]: grid }));
+      setShowDraft(false);
+      setNote('Timetable saved.');
+    } catch (e) {
+      setNote(e.message || 'Could not save the timetable.');
+    }
+  };
   const info = classById(cls);
 
   return (
@@ -21,7 +50,8 @@ export default function Timetable() {
         sub="Build a fresh timetable from this class’s learning areas. Generate again for a new arrangement, then print."
         actions={
           <>
-            <button className="btn btn-sm" onClick={() => setSeed((s) => s + 1)}>Generate again</button>
+            <button className="btn btn-sm" onClick={() => { setSeed((s) => s + 1); setShowDraft(true); setNote(''); }}>Generate again</button>
+            {canSave && <button className="btn btn-sm" onClick={save} disabled={isSaved}>Save timetable</button>}
             <button className="btn btn-ink btn-sm" onClick={() => window.print()}>Print</button>
           </>
         }
@@ -30,7 +60,7 @@ export default function Timetable() {
       <div className="panel no-print">
         <div className="panel-head">
           <div className="toolbar">
-            <select value={cls} onChange={(e) => setCls(e.target.value)}>
+            <select value={cls} onChange={(e) => { setCls(e.target.value); setShowDraft(false); setNote(''); }}>
               {CLASSES.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
@@ -46,7 +76,7 @@ export default function Timetable() {
       <div className="panel">
         <div className="panel-head">
           <h3>{info.name} · {data.school.term}</h3>
-          <span className="label plain">Generated {new Date().toLocaleDateString('en-KE')}</span>
+          <span className="label plain">{isSaved ? 'Saved timetable' : `Draft, not saved · ${new Date().toLocaleDateString('en-KE')}`}{note ? ` · ${note}` : ''}</span>
         </div>
         <div className="table-wrap">
           <table className="table timetable">
