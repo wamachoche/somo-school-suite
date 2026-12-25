@@ -14,3 +14,7 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - run: npm run security:secrets
+      # Reports known vulnerable packages. It does not block a merge yet.
+      - run: npm audit --omit=dev --audit-level=high
+        continue-on-error: true

@@ -1,3 +1,4 @@
+import { defaultMins, gradeFromMins } from './grading.js';
 // Sample school data, grade rules and helpers.
 
 export const CLASSES = [
@@ -36,13 +37,17 @@ export const SUBJECTS = {
 
 export const TERMS = ['Term 1', 'Term 2', 'Term 3'];
 
+// The marks that earn each grade. A school can change them (see grading.js);
+// the built-in scales apply until its own are loaded.
+let schoolScales = {};
+export const setGradeScales = (scales) => {
+  schoolScales = scales && typeof scales === 'object' ? scales : {};
+};
+export const getGradeScale = (curriculum) => ({ ...defaultMins(curriculum), ...(schoolScales[curriculum] || {}) });
+
 export const cbeGrade = (pct) => {
   if (pct === null || pct === undefined || pct === '') return '–';
-  const n = Number(pct);
-  if (n >= 80) return 'EE';
-  if (n >= 65) return 'ME';
-  if (n >= 50) return 'AE';
-  return 'BE';
+  return gradeFromMins('CBE', schoolScales.CBE, pct);
 };
 
 export const CBE_LABEL = {
@@ -55,19 +60,7 @@ export const CBE_LABEL = {
 
 export const kcseGrade = (pct) => {
   if (pct === null || pct === undefined || pct === '') return '–';
-  const n = Number(pct);
-  if (n >= 80) return 'A';
-  if (n >= 75) return 'A-';
-  if (n >= 70) return 'B+';
-  if (n >= 65) return 'B';
-  if (n >= 60) return 'B-';
-  if (n >= 55) return 'C+';
-  if (n >= 50) return 'C';
-  if (n >= 45) return 'C-';
-  if (n >= 40) return 'D+';
-  if (n >= 35) return 'D';
-  if (n >= 30) return 'D-';
-  return 'E';
+  return gradeFromMins('8-4-4', schoolScales['8-4-4'], pct);
 };
 
 export const gradeOf = (curriculum, pct) =>

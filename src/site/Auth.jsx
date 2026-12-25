@@ -20,6 +20,8 @@ export default function Auth({ mode }) {
   const [password, setPassword] = useState('');
   const [county, setCounty] = useState('Nairobi');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const [canResend, setCanResend] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const isRegister = mode === 'register';
@@ -58,6 +60,8 @@ export default function Auth({ mode }) {
       return;
     }
     setError('');
+    setNotice('');
+    setCanResend(false);
     setBusy(true);
     try {
       // This form is for a real account. Leave any browser-only demo first.
@@ -68,6 +72,14 @@ export default function Auth({ mode }) {
           method: 'POST',
           body: { schoolName: name.trim(), county: county.trim(), email: cleanEmail, password },
         });
+        if (res.needsVerification) {
+          setNotice(
+            res.emailSent
+              ? `We sent a link to ${res.email}. Open it to confirm your email, then sign in.`
+              : `Your school is registered, but we could not send the email to ${res.email}. Try signing in to ask for a new link.`
+          );
+          return;
+        }
         setCsrfToken(res.csrf);
         try {
           window.localStorage.setItem('somo_session', '1');
@@ -91,6 +103,7 @@ export default function Auth({ mode }) {
       navigate('/app');
     } catch (err) {
       setError(err?.message || 'Sign in failed. Try again.');
+      setCanResend(err?.code === 'unverified' || /confirm your email/i.test(err?.message || ''));
     } finally {
       setBusy(false);
     }
@@ -149,6 +162,32 @@ export default function Auth({ mode }) {
           {error && (
             <div className="form-error" role="alert">
               {error}
+            </div>
+          )}
+          {canResend && (
+            <p>
+              <button
+                type="button"
+                className="btn btn-sm"
+                onClick={async () => {
+                  try {
+                    await ensureCsrf();
+                    await apiRequest('/api/auth/resend-verification', { method: 'POST', body: { email: email.trim().toLowerCase() } });
+                    setCanResend(false);
+                    setError('');
+                    setNotice('If that address is registered and not yet confirmed, a new link is on its way.');
+                  } catch (err) {
+                    setError(err?.message || 'Could not send the link.');
+                  }
+                }}
+              >
+                Send me a new link
+              </button>
+            </p>
+          )}
+          {notice && (
+            <div className="form-note" role="status">
+              {notice}
             </div>
           )}
 

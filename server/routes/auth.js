@@ -43,6 +43,33 @@ function cleanPassword(raw) {
   return password;
 }
 
+const appBase = () =>
+  (process.env.APP_URL || String(process.env.ALLOWED_ORIGIN || '').split(',')[0] || 'http://localhost:3000').replace(/\/$/, '');
+
+// Email a new link to confirm the address. It never throws: a failed send
+// leaves the account unverified and the person can ask for another link.
+async function sendVerification(db, user) {
+  try {
+    await db.query('delete from auth_tokens where user_id = $1 and purpose = $2', [user.id, 'email_verify']);
+    const raw = randomBytes(32).toString('hex');
+    await db.query(
+      `insert into auth_tokens (user_id, purpose, token_hash, expires_at)
+       values ($1, 'email_verify', $2, now() + interval '24 hours')`,
+      [user.id, hashToken(raw)]
+    );
+    const link = `${appBase()}/verify-email?token=${raw}`;
+    const sent = await sendEmail({
+      to: user.email,
+      subject: 'Confirm your email for Somo School Suite',
+      html: `<p>Welcome to Somo School Suite.</p><p><a href="${link}">Confirm your email address</a></p><p>This link expires in 24 hours. If you did not register, ignore this email.</p>`,
+      text: `Confirm your email address: ${link}\n\nThis link expires in 24 hours.`,
+    });
+    return !sent.error;
+  } catch {
+    return false;
+  }
+}
+
 const publicUser = (row) => ({
   id: row.id,
   email: row.email,
@@ -122,6 +149,8 @@ export async function publicRoutes(app) {
       const email = cleanEmail(body.email);
       const password = cleanPassword(body.password);
       const hash = await hashPassword(password);
+      // With email working, a new school admin must confirm the address first.
+      const mustVerify = isEmailConfigured();
 
       const created = await tx(db, async (client) => {
         const taken = await client.query('select 1 from users where lower(email) = lower($1)', [email]);
@@ -129,9 +158,9 @@ export async function publicRoutes(app) {
         const code = await uniqueCode(client, schoolName);
         const school = await seedSchool(client, { name: schoolName, county, code });
         const user = await client.query(
-          `insert into users (school_id, email, password_hash, role, name)
-           values ($1, $2, $3, 'admin', $4) returning *`,
-          [school.id, email, hash, schoolName]
+          `insert into users (school_id, email, password_hash, role, name, email_verified_at)
+           values ($1, $2, $3, 'admin', $4, case when $5::boolean then null else now() end) returning *`,
+          [school.id, email, hash, schoolName, mustVerify]
         );
         await audit(client, {
           schoolId: school.id,
@@ -144,6 +173,11 @@ export async function publicRoutes(app) {
         });
         return { school, user: user.rows[0] };
       });
+
+      if (mustVerify) {
+        const emailSent = await sendVerification(db, created.user);
+        return { needsVerification: true, emailSent, email: created.user.email };
+      }
 
       const token = await createSession(db, created.user.id, {
         ip: request.ip,
@@ -200,6 +234,10 @@ export async function publicRoutes(app) {
         throw new AppError(401, 'bad_credentials', 'Email or password is not correct.');
       }
 
+      if (!user.email_verified_at) {
+        throw new AppError(403, 'unverified', 'Confirm your email first. Use the link we sent you, or ask for a new one.');
+      }
+
       await db.query('update users set failed_logins = 0, locked_until = null where id = $1', [user.id]);
       // A new sign-in ends every older session of this account. This rotates
       // the session identifier and stops a copied cookie from working on.
@@ -251,8 +289,7 @@ export async function publicRoutes(app) {
           [user.id, hash]
         );
         if (isEmailConfigured()) {
-          const base = (process.env.APP_URL || String(process.env.ALLOWED_ORIGIN || '').split(',')[0] || 'http://localhost:3000').replace(/\/$/, '');
-          const link = `${base}/reset-password?token=${raw}`;
+          const link = `${appBase()}/reset-password?token=${raw}`;
           await sendEmail({
             to: user.email,
             subject: 'Reset your Somo password',
@@ -264,6 +301,44 @@ export async function publicRoutes(app) {
       return { ok: true };
     }
   );
+
+  // Confirm an email address with the link from the verification email.
+  app.post('/api/auth/verify-email', { ...limited }, async (request) => {
+    requireJson(request);
+    requireCsrf(request);
+    checkOrigin(request);
+    const raw = String(request.body?.token || '').trim();
+    if (!raw) bad('The link is missing.');
+    const { rows } = await db.query(
+      `select t.id, t.user_id, t.expires_at, t.used_at
+         from auth_tokens t where t.token_hash = $1 and t.purpose = 'email_verify'`,
+      [hashToken(raw)]
+    );
+    const row = rows[0];
+    if (!row || row.used_at || new Date(row.expires_at) < new Date()) bad('This link is invalid or has expired.');
+    await tx(db, async (client) => {
+      await client.query('update users set email_verified_at = now() where id = $1 and email_verified_at is null', [row.user_id]);
+      await client.query('update auth_tokens set used_at = now() where id = $1', [row.id]);
+    });
+    return { ok: true };
+  });
+
+  // Ask for a new verification link. The answer is the same for every email.
+  app.post('/api/auth/resend-verification', { ...limited }, async (request) => {
+    requireJson(request);
+    requireCsrf(request);
+    checkOrigin(request);
+    const email = cleanEmail(request.body?.email);
+    const { rows } = await db.query(
+      'select id, email, status, email_verified_at from users where lower(email) = lower($1) limit 1',
+      [email]
+    );
+    const user = rows[0];
+    if (user && user.status === 'active' && !user.email_verified_at && isEmailConfigured()) {
+      await sendVerification(db, user);
+    }
+    return { ok: true };
+  });
 
   // Use a reset token to set a new password.
   app.post(
@@ -290,7 +365,8 @@ export async function publicRoutes(app) {
       }
       const newHash = await hashPassword(password);
       await tx(db, async (client) => {
-        await client.query('update users set password_hash = $1, failed_logins = 0, locked_until = null where id = $2', [newHash, tokenRow.user_id]);
+        // Opening the emailed link also proves the address is theirs.
+        await client.query('update users set password_hash = $1, failed_logins = 0, locked_until = null, email_verified_at = coalesce(email_verified_at, now()) where id = $2', [newHash, tokenRow.user_id]);
         await client.query('update auth_tokens set used_at = now() where id = $1', [tokenRow.id]);
       });
       await revokeSessions(db, tokenRow.user_id);

@@ -6,6 +6,7 @@ import Auth from './site/Auth.jsx';
 import Legal from './site/Legal.jsx';
 import ForgotPassword from './site/ForgotPassword.jsx';
 import ResetPassword from './site/ResetPassword.jsx';
+import VerifyEmail from './site/VerifyEmail.jsx';
 import Dashboard from './dash/Dashboard.jsx';
 import { useStore } from './lib/store.jsx';
 import { can } from './lib/rules.js';
@@ -126,6 +127,7 @@ export default function App() {
           <Route path="/register" element={<Auth mode="register" />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/privacy" element={<Legal page="privacy" />} />
           <Route path="/terms" element={<Legal page="terms" />} />
           <Route path="/security" element={<Legal page="security" />} />

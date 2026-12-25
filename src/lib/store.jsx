@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { seedData, subjectsFor, classById, gradeOf, TERMS, CLASSES } from './seed.js';
+import { seedData, subjectsFor, classById, gradeOf, TERMS, CLASSES, setGradeScales } from './seed.js';
 import { nextAdmissionNumber, validateMark, validatePayment } from './rules.js';
 import { apiRequest, isDemoMode, setCsrfToken, setDemoMode } from './api.js';
 
@@ -76,6 +76,12 @@ export function StoreProvider({ children }) {
     if (!user || user.demo) return;
     try {
       const boot = await apiRequest('/api/bootstrap');
+      // The school's own grade boundaries, if it set any. Built-in ones apply on failure.
+      try {
+        setGradeScales((await apiRequest('/api/grading')).scales);
+      } catch {
+        setGradeScales({});
+      }
       const nameToClient = clientClassIdByName();
       const serverClassToClient = {};
       const clientToServerClass = {};
