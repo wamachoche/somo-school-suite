@@ -31,6 +31,16 @@ These were supplied by the site owner and cropped to fit. Confirm that the
 school has the right to publish each one before the site goes to customers.
 The photos are not of Somo customers, so the page must not suggest they are.
 
+## Gallery above the final call to action
+
+The wide `campus.jpg` slot now sits in a small gallery with five more pictures:
+`life-courtyard.jpg`, `life-sunset.jpg`, `life-yard.jpg`, `life-classroom.jpg`
+and `life-graduation.jpg`. Their captions and alt text live in the `GALLERY`
+list in `src/site/Landing.jsx`. Replace a file with the same name to swap a
+picture, or edit the list to add or remove one. They are stock pictures of
+schools, and the section says so. The pictures were chosen to carry no visible
+school names, logos or watermarks.
+
 ## Rules for the photos
 
 - **Use your own photos, or ones you have written permission to publish.** Do not

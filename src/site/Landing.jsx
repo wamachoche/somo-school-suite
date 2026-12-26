@@ -291,6 +291,14 @@ function HeroArt() {
   );
 }
 
+const GALLERY = [
+  { file: 'life-courtyard', cls: 'g-tall', caption: 'Break time', alt: 'Learners in school uniform on the open balconies and courtyard of a three-storey school building' },
+  { file: 'life-sunset', cls: '', caption: 'End of the day', alt: 'A school building courtyard under an orange and pink sunset sky' },
+  { file: 'life-yard', cls: '', caption: 'Between lessons', alt: 'A yellow school building with balconies around a courtyard and a pine tree' },
+  { file: 'life-classroom', cls: '', caption: 'Ready for class', alt: 'A bright classroom with rows of wooden desks and a chalkboard' },
+  { file: 'life-graduation', cls: '', caption: 'Graduation', alt: 'Graduates in gowns throwing their caps into a blue sky' },
+];
+
 function Pricing() {
   const [mode, setMode] = useState('annual');
   const [learners, setLearners] = useState(320);
@@ -672,13 +680,30 @@ export default function Landing() {
 
         <section className="banner-section">
           <div className="container">
-            <PhotoFrame
-              name="campus"
-              scene="campus"
-              alt="A school lawn with picnic tables beside brick buildings"
-              caption="Built around the school day"
-              className="photo-banner"
-            />
+            <div className="section-head">
+              <div>
+                <span className="label">Built around the school day</span>
+                <h2>From the staffroom to the courtyard.</h2>
+              </div>
+              <p>
+                Stock pictures of schools, not Somo customers. Somo is built for
+                ordinary days like these.
+              </p>
+            </div>
+            <div className="gallery">
+              <PhotoFrame
+                name="campus"
+                scene="campus"
+                alt="A school lawn with picnic tables beside brick buildings"
+                className="g-wide"
+              />
+              {GALLERY.map((g) => (
+                <figure className={`photo g-tile ${g.cls}`} key={g.file}>
+                  <img src={`/photos/${g.file}.jpg`} alt={g.alt} loading="lazy" decoding="async" />
+                  <figcaption>{g.caption}</figcaption>
+                </figure>
+              ))}
+            </div>
           </div>
         </section>
 
