@@ -41,6 +41,15 @@ picture, or edit the list to add or remove one. They are stock pictures of
 schools, and the section says so. The pictures were chosen to carry no visible
 school names, logos or watermarks.
 
+## Background pictures
+
+Three pictures also sit behind text as decoration, set in `src/styles/extras.css`
+under "background photos": the landing hero (`life-sunset.jpg`), the dark panel
+on the sign-in, register and password pages (`life-courtyard.jpg`) and the title
+banner on every page inside the workspace (`life-yard.jpg`). A gradient over each
+keeps the text readable. To change one, edit the `url(...)` in that rule. Print
+styles remove them.
+
 ## Rules for the photos
 
 - **Use your own photos, or ones you have written permission to publish.** Do not
