@@ -1,5 +1,5 @@
-import { Component, lazy, Suspense } from 'react';
-import { Routes, Route, Navigate, Link } from 'react-router-dom';
+import { Component, lazy, Suspense, useLayoutEffect } from 'react';
+import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
 import Landing from './site/Landing.jsx';
 import PathwayFinder from './site/PathwayFinder.jsx';
 import Auth from './site/Auth.jsx';
@@ -10,6 +10,7 @@ import VerifyEmail from './site/VerifyEmail.jsx';
 import Dashboard from './dash/Dashboard.jsx';
 import { useStore } from './lib/store.jsx';
 import { can } from './lib/rules.js';
+import { routeChanged } from './lib/motion.js';
 
 // Each dashboard page loads on its own. The first visit stays small.
 const Overview = lazy(() => import('./dash/Overview.jsx'));
@@ -116,9 +117,19 @@ function Loading() {
   );
 }
 
+// Tells the motion script about every change of address, for the page curtain.
+function MotionRoot() {
+  const { pathname, hash } = useLocation();
+  useLayoutEffect(() => {
+    routeChanged(pathname, hash);
+  }, [pathname, hash]);
+  return null;
+}
+
 export default function App() {
   return (
     <ErrorBoundary>
+      <MotionRoot />
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Landing />} />

@@ -1,0 +1,853 @@
+/* Motion. The behaviour lives in src/lib/motion.js; this file is the look.
+   Everything that moves is tied to html.motion, which the script adds only when
+   the visitor has not asked their device for reduced motion. Without it, the
+   page is the plain page. */
+
+:root {
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+html {
+  /* A link to a section stops below the sticky menu. */
+  scroll-padding-top: 84px;
+}
+
+/* ============ 4. scroll animations: progress bar and back to top ============ */
+
+.mo-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: var(--coral);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  z-index: 120;
+  pointer-events: none;
+  display: none;
+}
+
+html.motion.mo-public .mo-bar {
+  display: block;
+}
+
+.mo-top {
+  position: fixed;
+  right: 1.1rem;
+  bottom: 1.1rem;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
+  display: none;
+  place-items: center;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1;
+  z-index: 60;
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 14px;
+  padding: 0;
+}
+
+html.mo-public .mo-top {
+  display: grid;
+}
+
+html.mo-public .mo-top.on {
+  opacity: 1;
+  pointer-events: auto;
+  translate: 0 0;
+}
+
+.mo-top svg {
+  position: absolute;
+  inset: -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 4px);
+  transform: rotate(-90deg);
+  pointer-events: none;
+}
+
+.mo-top-track {
+  fill: none;
+  stroke: transparent;
+}
+
+.mo-top-ring {
+  fill: none;
+  stroke: var(--coral);
+  stroke-width: 3;
+  stroke-dasharray: 119.4px;
+  stroke-dashoffset: calc(119.4px * (1 - var(--p, 0)));
+}
+
+html.motion .mo-top {
+  transition: opacity 0.25s ease, translate 0.3s var(--ease), background 0.15s ease, color 0.15s ease;
+}
+
+.mo-top:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* ============ 4. scroll animations: things rise in ============ */
+
+html.motion [data-reveal] {
+  opacity: 0;
+  translate: 0 30px;
+  transition: opacity 0.8s var(--ease) var(--d, 0s), translate 0.8s var(--ease) var(--d, 0s),
+    scale 0.8s var(--ease) var(--d, 0s), clip-path 0.95s cubic-bezier(0.7, 0, 0.2, 1) var(--d, 0s),
+    transform 0.15s ease, box-shadow 0.15s ease, background 0.12s ease;
+}
+
+html.motion [data-reveal='left'] {
+  translate: -38px 0;
+}
+
+html.motion [data-reveal='zoom'] {
+  scale: 0.93;
+  translate: 0 22px;
+}
+
+html.motion [data-reveal='wipe'] {
+  opacity: 1;
+  translate: 0 0;
+  clip-path: inset(calc(100% - 2px) 0 0 0);
+}
+
+html.motion [data-reveal].in {
+  opacity: 1;
+  translate: 0 0;
+  scale: 1;
+  /* Negative edges so the hard shadow is not cut off while it opens. */
+  clip-path: inset(-24px);
+}
+
+/* A marker line sweeps under the italic words of a heading. */
+html.motion .section-head h2 em,
+html.motion .cta-band h2 em {
+  background: linear-gradient(var(--gold), var(--gold)) 0 90% / 0% 0.2em no-repeat;
+  transition: background-size 0.9s var(--ease) 0.35s;
+}
+
+html.motion .cta-band h2 em {
+  background-image: linear-gradient(var(--coral), var(--coral));
+}
+
+html.motion .section-head.is-seen h2 em,
+html.motion .cta-band.is-seen h2 em {
+  background-size: 100% 0.2em;
+}
+
+/* ============ 1. section transitions ============ */
+
+/* The tinted sections grow down from their top edge as they come into view. */
+html.motion .section-alt {
+  background: linear-gradient(var(--paper-2), var(--paper-2)) top left / 100% calc(var(--wipe, 1) * 100%) no-repeat,
+    var(--paper);
+}
+
+/* The closing band opens from a rounded, narrower shape to the full width. */
+html.motion .cta-band {
+  clip-path: inset(
+    0 calc((1 - var(--wipe, 1)) * 6%) 0 calc((1 - var(--wipe, 1)) * 6%) round calc((1 - var(--wipe, 1)) * 34px)
+  );
+}
+
+/* The menu shows the section being read. */
+.nav a:not(.btn).is-active {
+  color: var(--coral);
+}
+
+.nav a:not(.btn).is-active::after {
+  width: 100%;
+}
+
+/* ============ 3. parallax ============ */
+
+html.motion .hero-art,
+html.motion .sheet-back,
+html.motion .stamp,
+html.motion .photo-hero,
+html.motion .cta-star,
+html.motion .pathway-art,
+html.motion [data-parallax] {
+  translate: 0 var(--py, 0px);
+}
+
+/* Pictures in the gallery move inside their frames. They are drawn larger than
+   the frame so the edges never show. */
+html.motion .g-wide > img,
+html.motion .g-wide > svg {
+  scale: 1.2;
+  translate: 0 var(--py, 0px);
+}
+
+html.motion .g-tile > img {
+  scale: 1.3;
+  translate: 0 var(--py, 0px);
+}
+
+@media (min-width: 861px) {
+  html.motion .hero {
+    background-position: 0 0, center calc(38% + var(--bgy, 0px)), 0 0;
+  }
+}
+
+/* ============ hero: the opening, once ============ */
+
+@keyframes moRise {
+  from {
+    opacity: 0;
+    translate: 0 26px;
+  }
+}
+
+@keyframes moFade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes moGrow {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes moSweep {
+  from {
+    background-size: 0% 0.2em;
+  }
+}
+
+@keyframes moStamp {
+  0% {
+    opacity: 0;
+    scale: 2.4;
+    rotate: -34deg;
+  }
+  60% {
+    opacity: 1;
+    scale: 0.92;
+    rotate: 5deg;
+  }
+  100% {
+    opacity: 1;
+    scale: 1;
+    rotate: 0deg;
+  }
+}
+
+@keyframes moSheet {
+  from {
+    opacity: 0;
+    translate: 0 44px;
+  }
+}
+
+@keyframes moBack {
+  from {
+    opacity: 0;
+    rotate: -9deg;
+    translate: 0 30px;
+  }
+}
+
+@keyframes moPulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(228, 87, 46, 0.55);
+  }
+  70%,
+  100% {
+    box-shadow: 0 0 0 9px rgba(228, 87, 46, 0);
+  }
+}
+
+html.motion .hero-kicker {
+  animation: moRise 0.7s var(--ease) 0.05s backwards;
+}
+
+html.motion .hero h1 {
+  animation: moRise 0.85s var(--ease) 0.16s backwards;
+}
+
+html.motion .hero h1 em {
+  background: linear-gradient(var(--gold), var(--gold)) 0 90% / 100% 0.2em no-repeat;
+  animation: moSweep 0.9s var(--ease) 1s backwards;
+}
+
+html.motion .hero-sub {
+  animation: moRise 0.8s var(--ease) 0.3s backwards;
+}
+
+html.motion .hero-actions {
+  animation: moRise 0.8s var(--ease) 0.42s backwards;
+}
+
+html.motion .hero-note {
+  animation: moRise 0.8s var(--ease) 0.54s backwards;
+}
+
+html.motion .hero-art .sheet-back {
+  animation: moBack 0.9s var(--ease) 0.2s backwards;
+}
+
+html.motion .hero-art .sheet {
+  animation: moSheet 0.9s var(--ease) 0.34s backwards;
+}
+
+html.motion .mini-bar i {
+  transform-origin: 0 50%;
+  animation: moGrow 1s var(--ease) 0.95s backwards;
+}
+
+html.motion .stamp {
+  animation: moStamp 0.75s cubic-bezier(0.3, 1.5, 0.5, 1) 1.25s backwards;
+}
+
+html.motion .hero-kicker i {
+  animation: moPulse 2.4s ease-out infinite;
+}
+
+/* ============ 5. cursor interactions ============ */
+
+.mo-cursor,
+.mo-cursor-dot,
+.mo-cursor-label {
+  position: fixed;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  z-index: 9999;
+  opacity: 0;
+  display: none;
+}
+
+html.motion.mo-public .mo-cursor,
+html.motion.mo-public .mo-cursor-dot,
+html.motion.mo-public .mo-cursor-label,
+html.motion.mo-viewing .mo-cursor,
+html.motion.mo-viewing .mo-cursor-dot,
+html.motion.mo-viewing .mo-cursor-label {
+  display: block;
+}
+
+.mo-cursor {
+  width: 40px;
+  height: 40px;
+  margin: -20px 0 0 -20px;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  transition: opacity 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.mo-cursor-dot {
+  width: 8px;
+  height: 8px;
+  margin: -4px 0 0 -4px;
+  border-radius: 50%;
+  background: var(--coral);
+  transition: opacity 0.2s ease;
+}
+
+.mo-cursor-label {
+  width: 40px;
+  margin: -8px 0 0 -20px;
+  text-align: center;
+  font: 700 0.64rem/16px var(--mono);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--paper);
+  transition: opacity 0.15s ease;
+}
+
+.mo-cursor.on,
+.mo-cursor-dot.on,
+.mo-cursor-label.on {
+  opacity: 1;
+}
+
+.mo-cursor[data-state='link'] {
+  border-color: var(--coral);
+  background-color: rgba(228, 87, 46, 0.14);
+}
+
+.mo-cursor[data-state='view'] {
+  background-color: var(--ink);
+}
+
+.mo-cursor[data-state='zoom'] {
+  background-color: var(--coral);
+}
+
+.mo-cursor[data-state='text'] {
+  border-color: transparent;
+}
+
+html.mo-viewing .mo-cursor {
+  border-color: var(--paper);
+}
+
+html.mo-viewing .mo-cursor[data-state='link'] {
+  border-color: var(--coral);
+}
+
+/* A soft light follows the pointer across a card. */
+html.motion .feature:hover,
+html.motion .plan:hover,
+html.motion .step:hover,
+html.motion .quote:hover,
+html.motion .preview-card:hover,
+html.motion .path-card:hover {
+  background-image: radial-gradient(
+    circle 170px at var(--mx, 50%) var(--my, 50%),
+    rgba(223, 168, 58, 0.24),
+    rgba(223, 168, 58, 0) 70%
+  );
+}
+
+/* The record sheet in the hero turns towards the pointer. */
+html.motion .hero-art .sheet {
+  transform: perspective(1000px) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)) rotate(2deg);
+}
+
+/* The big buttons lean towards the pointer. */
+html.motion .hero-actions .btn,
+html.motion .cta-band .btn,
+html.motion .nav-cta .btn {
+  transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease, translate 0.22s var(--ease);
+}
+
+/* ============ 7. micro interactions ============ */
+
+.mo-rippling {
+  overflow: hidden;
+}
+
+.mo-ripple {
+  position: absolute;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.22;
+  transform: scale(0);
+  pointer-events: none;
+  animation: moRipple 0.6s ease-out forwards;
+}
+
+@keyframes moRipple {
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+html.motion .brand-mark {
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+
+html.motion .brand:hover .brand-mark {
+  transform: rotate(-14deg) scale(1.1);
+}
+
+html.motion .brand-mark::after {
+  transition: transform 0.3s cubic-bezier(0.3, 1.8, 0.5, 1);
+}
+
+html.motion .brand:hover .brand-mark::after {
+  transform: scale(1.35);
+}
+
+html.motion .ticker:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+html.motion .faq-item summary::after {
+  transition: transform 0.3s var(--ease);
+}
+
+html.motion .faq-item[open] summary::after {
+  transform: rotate(180deg);
+}
+
+@keyframes moDrop {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+html.motion .faq-item[open] > :not(summary) {
+  animation: moDrop 0.35s var(--ease);
+}
+
+html.motion .footer-grid li a {
+  display: inline-block;
+  transition: translate 0.18s var(--ease);
+}
+
+html.motion .footer-grid li a:hover {
+  translate: 4px 0;
+}
+
+html.motion .field input:focus,
+html.motion .field select:focus,
+html.motion .field textarea:focus,
+html.motion .input:focus {
+  transition: box-shadow 0.18s ease;
+}
+
+html.motion .price-toggle button {
+  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+}
+
+html.motion .price-toggle button:active {
+  transform: scale(0.95);
+}
+
+/* ============ 2. page transitions ============ */
+
+.mo-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 9990;
+  background: var(--ink);
+  display: grid;
+  place-items: center;
+  transform: translateY(101%);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* A coral edge leads the curtain. */
+.mo-curtain::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -10px;
+  height: 10px;
+  background: var(--coral);
+}
+
+.mo-curtain-mark {
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: clamp(2.6rem, 9vw, 5.4rem);
+  letter-spacing: -0.03em;
+  color: var(--paper);
+  opacity: 0;
+}
+
+.mo-curtain-mark em {
+  font-style: normal;
+  color: var(--coral);
+}
+
+.mo-curtain.cover {
+  visibility: visible;
+  animation: moCover 0.4s cubic-bezier(0.76, 0, 0.24, 1) both;
+}
+
+.mo-curtain.cover .mo-curtain-mark {
+  animation: moMarkIn 0.3s ease 0.1s both;
+}
+
+.mo-curtain.reveal {
+  visibility: visible;
+  animation: moLift 0.65s cubic-bezier(0.76, 0, 0.24, 1) 0.12s both;
+}
+
+.mo-curtain.reveal .mo-curtain-mark {
+  animation: moMarkOut 0.5s ease both;
+}
+
+@keyframes moCover {
+  from {
+    transform: translateY(101%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes moLift {
+  from {
+    transform: translateY(0);
+  }
+  to {
+    transform: translateY(-101%);
+  }
+}
+
+@keyframes moMarkIn {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes moMarkOut {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* The new page fades in under the lifting curtain. */
+body.mo-entering main,
+body.mo-entering .auth-page,
+body.mo-entering .legal-page,
+body.mo-entering .site-footer {
+  animation: moFade 0.7s ease 0.25s backwards;
+}
+
+/* Inside the workspace, pages simply fade in. */
+html.motion .page {
+  animation: moFade 0.4s ease backwards;
+}
+
+/* ============ 6. media showcase: the photo viewer ============ */
+
+.mo-lb {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) 72px;
+  grid-template-rows: minmax(0, 1fr) auto;
+  align-items: center;
+  padding: 1rem 1rem 0.8rem;
+  opacity: 0;
+}
+
+.mo-lb.open {
+  opacity: 1;
+}
+
+html.motion .mo-lb {
+  transition: opacity 0.3s ease;
+}
+
+.mo-lb-bg {
+  position: absolute;
+  inset: 0;
+  background: rgba(23, 21, 15, 0.94);
+  backdrop-filter: blur(6px);
+}
+
+.mo-lb-stage {
+  grid-column: 2;
+  grid-row: 1;
+  position: relative;
+  margin: 0;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 0.8rem;
+}
+
+.mo-lb-stage img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(100vh - 190px);
+  max-height: calc(100dvh - 190px);
+  object-fit: contain;
+  background: var(--paper-2);
+  border: 2px solid var(--paper);
+  box-shadow: 8px 8px 0 var(--coral);
+  cursor: zoom-in;
+  user-select: none;
+  -webkit-user-drag: none;
+  touch-action: pan-y;
+}
+
+.mo-lb-stage img.zoomed {
+  scale: 2;
+  cursor: zoom-out;
+}
+
+.mo-lb-stage figcaption {
+  width: min(100%, 760px);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  color: var(--paper);
+  font-family: var(--mono);
+  font-size: 0.76rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.mo-lb-count {
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.mo-lb-close,
+.mo-lb-nav {
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--paper);
+  background: var(--ink);
+  color: var(--paper);
+  border-radius: 50%;
+  padding: 0;
+  line-height: 1;
+  z-index: 2;
+}
+
+.mo-lb-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 44px;
+  height: 44px;
+  font-size: 1rem;
+  z-index: 3;
+}
+
+.mo-lb-nav {
+  grid-row: 1;
+  width: 52px;
+  height: 52px;
+  font-size: 1.9rem;
+  padding-bottom: 4px;
+}
+
+.mo-lb-nav.prev {
+  grid-column: 1;
+  justify-self: start;
+}
+
+.mo-lb-nav.next {
+  grid-column: 3;
+  justify-self: end;
+}
+
+.mo-lb-close:hover,
+.mo-lb-nav:hover {
+  background: var(--coral);
+  border-color: var(--coral);
+}
+
+.mo-lb-thumbs {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  display: flex;
+  gap: 0.5rem;
+  justify-content: center;
+  overflow-x: auto;
+  padding: 0.7rem 0.2rem 0.3rem;
+  z-index: 2;
+  scrollbar-width: none;
+}
+
+.mo-lb-thumbs::-webkit-scrollbar {
+  display: none;
+}
+
+.mo-lb-thumb {
+  flex: 0 0 auto;
+  width: 64px;
+  height: 44px;
+  padding: 0;
+  border: 2px solid rgba(243, 238, 226, 0.4);
+  background: var(--ink);
+  opacity: 0.6;
+  overflow: hidden;
+}
+
+.mo-lb-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.mo-lb-thumb.on {
+  opacity: 1;
+  border-color: var(--coral);
+}
+
+html.motion .mo-lb-thumb {
+  transition: opacity 0.2s ease, border-color 0.2s ease, translate 0.2s ease;
+}
+
+html.motion .mo-lb-thumb:hover {
+  translate: 0 -3px;
+  opacity: 1;
+}
+
+/* The gallery and screenshot cards say they open. */
+[data-lightbox] {
+  cursor: pointer;
+}
+
+@media (max-width: 700px) {
+  .mo-lb {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 0.6rem 0.6rem 0.5rem;
+  }
+  .mo-lb-stage {
+    grid-column: 1;
+  }
+  .mo-lb-stage img {
+    max-height: calc(100vh - 170px);
+    max-height: calc(100dvh - 170px);
+  }
+  .mo-lb-nav {
+    position: absolute;
+    top: 42%;
+    width: 42px;
+    height: 42px;
+    font-size: 1.5rem;
+  }
+  .mo-lb-nav.prev {
+    left: 0.4rem;
+  }
+  .mo-lb-nav.next {
+    right: 0.4rem;
+  }
+  .mo-lb-thumbs {
+    justify-content: flex-start;
+  }
+  .mo-top {
+    right: 0.8rem;
+    bottom: 0.8rem;
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media print {
+  .mo-bar,
+  .mo-top,
+  .mo-curtain,
+  .mo-cursor,
+  .mo-cursor-dot,
+  .mo-cursor-label,
+  .mo-lb {
+    display: none !important;
+  }
+  html.motion [data-reveal] {
+    opacity: 1 !important;
+    translate: none !important;
+    scale: none !important;
+    clip-path: none !important;
+  }
+}

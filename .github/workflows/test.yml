@@ -13,6 +13,7 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - run: npm run build
       - run: npm test
       - run: npm run security:secrets
       # Reports known vulnerable packages. It does not block a merge yet.

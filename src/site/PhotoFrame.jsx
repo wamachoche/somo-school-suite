@@ -134,12 +134,25 @@ function Campus() {
 
 const SCENES = { classroom: Classroom, office: Office, marks: Marks, phone: Phone, campus: Campus };
 
-export default function PhotoFrame({ name, scene, alt, caption, className = '' }) {
+// Pass lightbox="group" to let a visitor open the photo full size (once it has loaded).
+export default function PhotoFrame({ name, scene, alt, caption, className = '', lightbox }) {
   const [state, setState] = useState('loading');
   const Scene = SCENES[scene] || Classroom;
 
   return (
-    <figure className={`photo ${className}`.trim()}>
+    <figure
+      className={`photo ${className}`.trim()}
+      {...(lightbox && state === 'ready'
+        ? {
+            'data-lightbox': lightbox,
+            'data-cursor': 'view',
+            'data-caption': caption || alt,
+            tabIndex: 0,
+            role: 'button',
+            'aria-label': `Open photo: ${caption || alt}`,
+          }
+        : {})}
+    >
       <Scene />
       {state !== 'missing' && (
         <img
