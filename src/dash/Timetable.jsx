@@ -15,6 +15,7 @@ export default function Timetable() {
   const [saved, setSaved] = useState({});
   const [showDraft, setShowDraft] = useState(false);
   const [note, setNote] = useState('');
+  const [clashes, setClashes] = useState([]);
   const canSave = !isDemoMode() && WRITERS.includes(session?.role);
 
   useEffect(() => {
@@ -22,6 +23,7 @@ export default function Timetable() {
     apiRequest('/api/timetable')
       .then((r) => setSaved(Object.fromEntries(Object.entries(r.timetables || {}).map(([k, v]) => [k, v.grid]))))
       .catch(() => {});
+    apiRequest('/api/timetable/clashes').then((r) => setClashes(r.clashes || [])).catch(() => {});
   }, []);
 
   const subjects = allSubjects(data, cls);
@@ -32,7 +34,8 @@ export default function Timetable() {
   const save = async () => {
     setNote('');
     try {
-      await apiRequest(`/api/timetable/${cls}`, { method: 'PUT', body: { grid } });
+      const res = await apiRequest(`/api/timetable/${cls}`, { method: 'PUT', body: { grid } });
+      setClashes(res?.clashes || []);
       setSaved((s) => ({ ...s, [cls]: grid }));
       setShowDraft(false);
       setNote('Timetable saved.');
@@ -56,6 +59,23 @@ export default function Timetable() {
           </>
         }
       />
+
+      {clashes.length > 0 && (
+        <div className="panel no-print" role="alert" style={{ borderColor: 'var(--coral)' }}>
+          <div className="panel-head"><h3>{clashes.length} teacher {clashes.length === 1 ? 'clash' : 'clashes'}</h3></div>
+          <ul style={{ margin: 0, padding: '0 1rem 1rem 2.2rem', fontSize: '0.88rem' }}>
+            {clashes.slice(0, 12).map((c, i) => (
+              <li key={i}>
+                <b>{c.teacher}</b> is in {c.classes.map((k) => classById(k)?.name || k).join(' and ')} on {c.day}, {c.time}.
+              </li>
+            ))}
+            {clashes.length > 12 && <li>…and {clashes.length - 12} more.</li>}
+          </ul>
+          <p style={{ padding: '0 1rem 1rem', margin: 0, fontSize: '0.8rem', color: 'var(--muted)' }}>
+            Saving still works. Generate a new arrangement or change who teaches what.
+          </p>
+        </div>
+      )}
 
       <div className="panel no-print">
         <div className="panel-head">

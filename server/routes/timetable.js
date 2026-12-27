@@ -2,6 +2,8 @@ import { assertArea } from '../access.js';
 import { AppError, bad } from '../errors.js';
 import { audit } from '../audit.js';
 import { DAYS, PERIODS, isBreak } from '../../src/lib/schedule.js';
+import { CLASSES } from '../../src/lib/seed.js';
+import { findClashes } from '../clashes.js';
 
 const CLASS_KEY = /^[a-z0-9-]{1,20}$/;
 const WRITERS = ['super_admin', 'school_admin', 'admin', 'head_teacher', 'deputy_principal'];
@@ -28,6 +30,32 @@ export function cleanGrid(raw) {
 
 export default async function timetableRoutes(app) {
   const db = app.db;
+
+  // Teachers placed in two classes at once, from the saved timetables.
+  async function clashesFor(schoolId) {
+    const [tt, links] = await Promise.all([
+      db.query('select class_key, grid from timetables where school_id = $1', [schoolId]),
+      db.query(
+        `select u.id as user_id, coalesce(nullif(u.name, ''), u.email) as name, c.name as class_name, sc.subject
+           from staff_classes sc
+           join users u on u.id = sc.user_id
+           join classes c on c.id = sc.class_id
+          where c.school_id = $1 and u.status = 'active'`,
+        [schoolId]
+      ),
+    ]);
+    const keyByName = Object.fromEntries(CLASSES.map((c) => [c.name, c.id]));
+    const timetables = Object.fromEntries(tt.rows.map((r) => [r.class_key, r.grid]));
+    const assignments = links.rows
+      .filter((l) => keyByName[l.class_name])
+      .map((l) => ({ userId: l.user_id, name: l.name, classKey: keyByName[l.class_name], subject: l.subject }));
+    return findClashes(timetables, assignments);
+  }
+
+  app.get('/api/timetable/clashes', async (request) => {
+    assertArea(request.user, 'timetable');
+    return { clashes: await clashesFor(request.user.schoolId) };
+  });
 
   app.get('/api/timetable', async (request) => {
     assertArea(request.user, 'timetable');
@@ -63,6 +91,7 @@ export default async function timetableRoutes(app) {
       after: { classKey: key },
       ip: request.ip,
     });
-    return { ok: true };
+    // Clashes only warn: the timetable is saved either way.
+    return { ok: true, clashes: await clashesFor(request.user.schoolId) };
   });
 }

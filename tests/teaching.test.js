@@ -69,3 +69,27 @@ test('another school cannot assign my teacher', async () => {
   const res = await b.put(`/api/teaching/${t.id}`, { assignments: [] });
   assert.equal(res.status, 404);
 });
+
+test('saving a timetable reports teacher clashes without blocking', async () => {
+  const admin = newClient();
+  await admin.post('/api/auth/register', { schoolName: 'Clash Sch', county: 'Nairobi', email: 'a@clash.ac.ke', password: 'demo12345' });
+  const boot = await admin.get('/api/bootstrap');
+  const g7 = boot.body.classes.find((c) => c.name === 'Grade 7');
+  const g8 = boot.body.classes.find((c) => c.name === 'Grade 8');
+  await admin.post('/api/users', { email: 't@clash.ac.ke', password: 'demo12345', role: 'teacher', name: 'Clash Teacher' });
+  const t = (await admin.get('/api/teaching')).body.teachers[0];
+  await admin.put(`/api/teaching/${t.id}`, { assignments: [{ classId: g7.id, subject: '*' }, { classId: g8.id, subject: '*' }] });
+  const grid = (subject) => {
+    const day = Array.from({ length: 9 }, (_, i) => (i === 3 || i === 7 ? { break: true, label: 'Break' } : { subject }));
+    return { Monday: day, Tuesday: day, Wednesday: day, Thursday: day, Friday: day };
+  };
+  const one = await admin.put('/api/timetable/g7', { grid: grid('Maths') });
+  assert.equal(one.status, 200);
+  assert.equal(one.body.clashes.length, 0);
+  const two = await admin.put('/api/timetable/g8', { grid: grid('English') });
+  assert.equal(two.status, 200, 'a clash must not block saving');
+  assert.ok(two.body.clashes.length > 0);
+  const get = await admin.get('/api/timetable/clashes');
+  assert.equal(get.status, 200);
+  assert.equal(get.body.clashes.length, two.body.clashes.length);
+});
