@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { useStore, meanOf, marksFor, invoiceFor, balanceOf } from '../lib/store.jsx';
 import { CLASSES, TERMS, classById, gradeOf, money, cbeGrade } from '../lib/seed.js';
 import { PageHead, GradeBadge, Modal, Avatar, Empty } from './ui.jsx';
-import { activeTerm, paginate } from '../lib/rules.js';
+import { activeTerm, canManage, paginate } from '../lib/rules.js';
+import AdmissionPrefix from './AdmissionPrefix.jsx';
+import { isDemoMode } from '../lib/api.js';
 
 const PAGE_SIZE = 10;
 
@@ -398,6 +400,8 @@ export default function Learners() {
       )}
 
       {modal?.type === 'view' && <LearnerView learner={modal.learner} onClose={() => setModal(null)} />}
+
+      {canManage(role) && !isDemoMode() && <AdmissionPrefix />}
 
       {toast && <div className="toast">{toast}</div>}
     </div>

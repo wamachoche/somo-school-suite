@@ -112,13 +112,16 @@ export default async function learnerRoutes(app) {
 
     const result = await tx(db, async (client) => {
       // One learner at a time per school, so two adds cannot take one number.
-      await client.query('select id from schools where id = $1 for update', [request.user.schoolId]);
+      const lock = await client.query('select adm_prefix from schools where id = $1 for update', [
+        request.user.schoolId,
+      ]);
       const existing = await client.query('select adm from learners where school_id = $1', [
         request.user.schoolId,
       ]);
       const adm = nextAdmissionNumber(
         existing.rows.map((r) => ({ adm: r.adm })),
-        Number(String(schoolYear()).slice(2))
+        Number(String(schoolYear()).slice(2)),
+        lock.rows[0]?.adm_prefix
       );
 
       const inserted = await client.query(
@@ -171,7 +174,8 @@ export default async function learnerRoutes(app) {
     const byId = new Map(classes.rows.map((c) => [String(c.id), c.id]));
 
     const created = await tx(db, async (client) => {
-      await client.query('select id from schools where id = $1 for update', [request.user.schoolId]);
+      const lock = await client.query('select adm_prefix from schools where id = $1 for update', [request.user.schoolId]);
+      const prefix = lock.rows[0]?.adm_prefix;
       const existing = await client.query('select adm from learners where school_id = $1', [request.user.schoolId]);
       const adms = existing.rows.map((r) => ({ adm: r.adm }));
       const year2 = Number(String(schoolYear()).slice(2));
@@ -188,7 +192,7 @@ export default async function learnerRoutes(app) {
         const guardian = String(it.guardian || '').trim();
         const phone = String(it.phone || '').trim();
         const joined = it.joined ? Number(it.joined) : schoolYear();
-        const adm = nextAdmissionNumber(adms, year2);
+        const adm = nextAdmissionNumber(adms, year2, prefix);
         adms.push({ adm });
         const inserted = await client.query(
           `insert into learners (school_id, adm, name, class_id, gender, guardian_name, guardian_phone, joined)

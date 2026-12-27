@@ -224,6 +224,7 @@ export function StoreProvider({ children }) {
           name: boot.school.name,
           code: boot.school.code,
           county: boot.school.county,
+          admPrefix: boot.school.admPrefix || 'SOM',
           motto: 'Light and work',
           logo: (boot.school.name || 'S').slice(0, 1),
           term: termString,
