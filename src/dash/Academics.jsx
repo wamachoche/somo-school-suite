@@ -3,6 +3,8 @@ import { canManage } from '../lib/rules.js';
 import { useStore, allSubjects, marksFor } from '../lib/store.jsx';
 import { CLASSES, TERMS, classById, gradeOf, CBE_LABEL, cbeGrade, kcseGrade } from '../lib/seed.js';
 import GradingScale from './GradingScale.jsx';
+import Exams from './Exams.jsx';
+import { isDemoMode } from '../lib/api.js';
 import { PageHead, GradeBadge, Empty } from './ui.jsx';
 
 export default function Academics() {
@@ -69,10 +71,13 @@ export default function Academics() {
         sub="Enter marks in the grid — Somo grades them as you type. Manage learning areas for this level too."
       />
 
-      <div className="tabs no-print" style={{ maxWidth: 420, marginBottom: '1.2rem' }}>
+      <div className="tabs no-print" style={{ maxWidth: 560, marginBottom: '1.2rem' }}>
         <button className={tab === 'marks' ? 'on' : ''} onClick={() => setTab('marks')}>Marks entry</button>
+        {!isDemoMode() && <button className={tab === 'exams' ? 'on' : ''} onClick={() => setTab('exams')}>Exams</button>}
         <button className={tab === 'areas' ? 'on' : ''} onClick={() => setTab('areas')}>Learning areas</button>
       </div>
+
+      {tab === 'exams' && !isDemoMode() && <Exams />}
 
       {tab === 'marks' && (
         <>
