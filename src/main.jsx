@@ -4,8 +4,13 @@ import { BrowserRouter } from 'react-router-dom';
 import App from './App.jsx';
 import { StoreProvider } from './lib/store.jsx';
 import { startTableLabels } from './lib/tableLabels.js';
+import { startMotion } from './lib/motion.js';
 import './styles.css';
 import './styles/extras.css';
+import './styles/motion.css';
+
+// Motion starts before the first draw so the opening animations play once.
+startMotion();
 
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>

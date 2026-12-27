@@ -476,7 +476,16 @@ export default function Landing() {
             </div>
             <div className="preview-grid">
               {PREVIEWS.map((p) => (
-                <figure className="preview-card" key={p.label}>
+                <figure
+                  className="preview-card"
+                  key={p.label}
+                  data-lightbox="screens"
+                  data-cursor="view"
+                  data-caption={`${p.label} · ${p.note}`}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Open screen: ${p.label}`}
+                >
                   <img src={p.src} alt={`${p.label} screen in the Somo demo`} loading="lazy" />
                   <figcaption>
                     <b>{p.label}</b>
@@ -696,9 +705,20 @@ export default function Landing() {
                 scene="campus"
                 alt="A school lawn with picnic tables beside brick buildings"
                 className="g-wide"
+                lightbox="gallery"
+                caption="The school lawn"
               />
               {GALLERY.map((g) => (
-                <figure className={`photo g-tile ${g.cls}`} key={g.file}>
+                <figure
+                  className={`photo g-tile ${g.cls}`}
+                  key={g.file}
+                  data-lightbox="gallery"
+                  data-cursor="view"
+                  data-caption={g.caption}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Open photo: ${g.caption}`}
+                >
                   <img src={`/photos/${g.file}.jpg`} alt={g.alt} loading="lazy" decoding="async" />
                   <figcaption>{g.caption}</figcaption>
                 </figure>
