@@ -5,6 +5,7 @@ import { PageHead, Modal, Avatar, Empty } from './ui.jsx';
 
 const AUDIENCES = ['All', 'Learners & Parents', 'Parents', 'Teachers'];
 
+import NoticeSend from './NoticeSend.jsx';
 export default function People() {
   const { data, session, addTeacher, deleteTeacher, addAnnouncement, deleteAnnouncement } = useStore();
   const role = session?.role || 'admin';
@@ -141,6 +142,7 @@ export default function People() {
                     )}
                   </div>
                   <p>{a.body}</p>
+                  {isAdmin && <NoticeSend id={a.id} say={say} />}
                   <div className="meta">
                     <span>{a.date}</span>
                     <span className="badge plain">{a.audience}</span>

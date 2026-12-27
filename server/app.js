@@ -32,6 +32,7 @@ import feeStructureRoutes from './routes/feeStructures.js';
 import promotionRoutes from './routes/promotions.js';
 import examRoutes from './routes/exams.js';
 import teachingRoutes from './routes/teaching.js';
+import announceSendRoutes from './routes/announceSend.js';
 
 export async function buildApp({ db, logger = false } = {}) {
   if (!db) throw new Error('buildApp needs a database pool.');
@@ -149,6 +150,7 @@ export async function buildApp({ db, logger = false } = {}) {
     await promotionRoutes(api);
     await examRoutes(api);
     await teachingRoutes(api);
+    await announceSendRoutes(api);
   });
 
   return app;
