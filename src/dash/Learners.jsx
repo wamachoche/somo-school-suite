@@ -5,6 +5,7 @@ import { CLASSES, TERMS, classById, gradeOf, money, cbeGrade } from '../lib/seed
 import { PageHead, GradeBadge, Modal, Avatar, Empty } from './ui.jsx';
 import { activeTerm, canManage, paginate } from '../lib/rules.js';
 import AdmissionPrefix from './AdmissionPrefix.jsx';
+import Promotion from './Promotion.jsx';
 import { isDemoMode } from '../lib/api.js';
 
 const PAGE_SIZE = 10;
@@ -28,6 +29,7 @@ export default function Learners() {
   const [formError, setFormError] = useState('');
   const [page, setPage] = useState(1);
   const [toast, setToast] = useState('');
+  const [showLeft, setShowLeft] = useState(false);
   const [importing, setImporting] = useState(false);
   const term = activeTerm(data.school.term);
 
@@ -37,7 +39,7 @@ export default function Learners() {
   };
 
   const learners = useMemo(() => {
-    let rows = data.learners;
+    let rows = showLeft ? data.learners : data.learners.filter((l) => l.active !== false);
     if (role === 'student' || role === 'parent') {
       rows = rows.filter((l) => l.id === session?.learnerId);
     }
@@ -52,7 +54,7 @@ export default function Learners() {
       );
     }
     return [...rows].sort((a, b) => a.name.localeCompare(b.name));
-  }, [data.learners, q, cls, role, session]);
+  }, [data.learners, q, cls, role, session, showLeft]);
 
   const paged = paginate(learners, page, PAGE_SIZE);
 
@@ -128,7 +130,7 @@ export default function Learners() {
   return (
     <div className="page">
       <PageHead
-        eyebrow={`${data.learners.length} learner records`}
+        eyebrow={`${data.learners.filter((l) => l.active !== false).length} learners`}
         title="Learners"
         sub="One record per learner: admission number, class, guardian and performance."
         actions={
@@ -181,6 +183,19 @@ export default function Learners() {
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
             </select>
+            {data.learners.some((l) => l.active === false) && (
+              <label className="label plain" style={{ display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                <input
+                  type="checkbox"
+                  checked={showLeft}
+                  onChange={(e) => {
+                    setShowLeft(e.target.checked);
+                    setPage(1);
+                  }}
+                />
+                Show learners who have left
+              </label>
+            )}
           </div>
           <span className="label plain">{learners.length} shown</span>
         </div>
@@ -402,6 +417,7 @@ export default function Learners() {
       {modal?.type === 'view' && <LearnerView learner={modal.learner} onClose={() => setModal(null)} />}
 
       {canManage(role) && !isDemoMode() && <AdmissionPrefix />}
+      {canManage(role) && !isDemoMode() && <Promotion />}
 
       {toast && <div className="toast">{toast}</div>}
     </div>

@@ -48,7 +48,7 @@ export default function Attendance() {
     setLoading(true);
     try {
       if (isDemo) {
-        const learners = (data.learners || []).filter((l) => l.cls === cls).sort((a, b) => a.name.localeCompare(b.name));
+        const learners = (data.learners || []).filter((l) => l.cls === cls && l.active !== false).sort((a, b) => a.name.localeCompare(b.name));
         setRegister(learners.map((l) => ({ learnerId: l.id, name: l.name, adm: l.adm, status: null, note: '' })));
       } else {
         const res = await apiRequest(`/api/attendance/students?classId=${encodeURIComponent(cls)}&date=${date}`);

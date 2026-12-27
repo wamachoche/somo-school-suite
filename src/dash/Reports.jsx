@@ -16,7 +16,7 @@ export default function Reports() {
   const [bulk, setBulk] = useState(false);
 
   const classLearners = useMemo(
-    () => data.learners.filter((l) => l.cls === cls),
+    () => data.learners.filter((l) => l.cls === cls && l.active !== false),
     [data.learners, cls]
   );
 

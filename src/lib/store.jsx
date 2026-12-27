@@ -805,6 +805,10 @@ export function StoreProvider({ children }) {
           return e.message || 'Could not remove announcement.';
         }
       },
+      // Fetch everything again from the server, for example after a bulk change.
+      reload: async () => {
+        if (session && !session.demo) await loadAll(session);
+      },
       resetDemo: () => setData(seedData()),
     };
   }, [data, session, authChecked, schoolReady, patch, loadAll]);

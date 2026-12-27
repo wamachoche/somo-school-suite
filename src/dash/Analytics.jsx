@@ -8,28 +8,30 @@ export default function Analytics() {
   const { data } = useStore();
   const [cls, setCls] = useState('g7');
   const [term, setTerm] = useState(activeTerm(data.school.term));
+  // Learners who have left are not counted in school figures.
+  const current = data.learners.filter((l) => l.active !== false);
 
   const classMeans = CLASSES.map((c) => {
-    const rows = data.learners.filter((l) => l.cls === c.id);
+    const rows = current.filter((l) => l.cls === c.id);
     const marked = rows.map((l) => meanOf(data, l, term)).filter((v) => v !== null);
     const value = marked.length ? Math.round(marked.reduce((s, v) => s + v, 0) / marked.length) : 0;
     return { label: c.name.replace('Grade ', 'G').replace('Form ', 'F'), value, display: String(value) };
   });
 
   const schoolMean = useMemo(() => {
-    const vals = data.learners.map((l) => meanOf(data, l, term)).filter((v) => v !== null);
+    const vals = current.map((l) => meanOf(data, l, term)).filter((v) => v !== null);
     return vals.length ? Math.round(vals.reduce((s, v) => s + v, 0) / vals.length) : 0;
   }, [data, term]);
 
   const trend = TERMS.map((t) => {
-    const vals = data.learners.map((l) => meanOf(data, l, t)).filter((v) => v !== null);
+    const vals = current.map((l) => meanOf(data, l, t)).filter((v) => v !== null);
     return vals.length ? Math.round(vals.reduce((s, v) => s + v, 0) / vals.length) : 0;
   });
 
   const info = classById(cls);
   // Build subject means from the class's learners (includes school-added areas).
   const subjects = useMemo(() => {
-    const rows = data.learners.filter((l) => l.cls === cls);
+    const rows = current.filter((l) => l.cls === cls);
     const set = new Set();
     rows.forEach((l) => {
       Object.keys(data.assessments)
@@ -48,8 +50,8 @@ export default function Analytics() {
 
   const enrolment = CLASSES.map((c) => ({
     label: c.name.replace('Grade ', 'G').replace('Form ', 'F'),
-    value: data.learners.filter((l) => l.cls === c.id).length,
-    display: String(data.learners.filter((l) => l.cls === c.id).length),
+    value: current.filter((l) => l.cls === c.id).length,
+    display: String(current.filter((l) => l.cls === c.id).length),
     color: c.curriculum === 'CBE' ? '#37503a' : '#2f6f7a',
   }));
 
@@ -75,7 +77,7 @@ export default function Analytics() {
       />
 
       <div className="kpi-grid">
-        <StatCard label="School mean" value={`${schoolMean}/100`} delta={`${term} · ${data.learners.length} learners`} icon="07" />
+        <StatCard label="School mean" value={`${schoolMean}/100`} delta={`${term} · ${current.length} learners`} icon="07" />
         <StatCard label="Top class" value={topClass?.label || '–'} delta={`mean ${topClass?.value ?? '–'}`} icon="★" />
         <StatCard label="Weakest subject" value={worst?.label || '–'} delta={`mean ${worst?.value ?? '–'}`} down icon="!" />
         <StatCard label="Fee collection" value={`${rate}%`} delta={`${owing} learners still owing`} icon="05" />
@@ -147,7 +149,7 @@ export default function Analytics() {
       <div className="panel">
         <div className="panel-head">
           <h3>Enrolment by class</h3>
-          <span className="label plain">{data.learners.length} learners · {data.learners.filter((l) => l.gender === 'F').length} girls · {data.learners.filter((l) => l.gender === 'M').length} boys</span>
+          <span className="label plain">{current.length} learners · {current.filter((l) => l.gender === 'F').length} girls · {current.filter((l) => l.gender === 'M').length} boys</span>
         </div>
         <div className="panel-body">
           <BarChart data={enrolment} />
@@ -170,7 +172,7 @@ export default function Analytics() {
             </thead>
             <tbody>
               {CLASSES.map((c) => {
-                const rows = data.learners.filter((l) => l.cls === c.id);
+                const rows = current.filter((l) => l.cls === c.id);
                 const marked = rows.map((l) => meanOf(data, l, term)).filter((v) => v !== null);
                 const m = marked.length ? Math.round(marked.reduce((s, v) => s + v, 0) / marked.length) : null;
                 const invs = data.invoices.filter((i) => rows.some((l) => l.id === i.learnerId));
