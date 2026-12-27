@@ -93,7 +93,10 @@ same `.env` file is not reachable from a route, a log line or an error page.
 - `npm run security:secrets` scans every git-tracked text file for private key
   blocks, cloud and API tokens and database URLs with a real password. It also
   fails when `.env`, `.env.local`, `.pgdata` or `dist` is tracked.
-- `npm run security:audit` runs `npm audit --omit=dev`.
+- `npm run security:audit` runs `npm audit --omit=dev`. CI runs the same check and
+  now blocks a merge on a high or critical finding in a package the live site runs.
+  The install step also lists build and test tools; one critical finding there (as of
+  December 2026) is in a tool that is not shipped, so it does not block.
 - `.env`, `.env.local`, `.pgdata`, `node_modules` and `dist` are in
   `.gitignore`. The build has no source maps.
 - A secret belongs in the host's environment settings, never in a file that git
