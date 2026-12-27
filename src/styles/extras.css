@@ -552,7 +552,7 @@
 .hero {
   padding: 5.4rem 0 4.6rem;
   background:
-    linear-gradient(90deg, var(--paper) 0%, rgba(243, 238, 226, 0.94) 36%, rgba(243, 238, 226, 0.5) 68%, rgba(243, 238, 226, 0.12) 100%),
+    linear-gradient(90deg, var(--paper) 0%, rgba(243, 238, 226, 0.86) 30%, rgba(243, 238, 226, 0.3) 62%, rgba(243, 238, 226, 0) 100%),
     url('/photos/life-sunset.jpg') center 38% / cover no-repeat,
     var(--paper);
   border-bottom: 2px solid var(--ink);
@@ -561,7 +561,7 @@
 /* Sign-in, register and password pages: a dark photo panel. */
 .auth-art {
   background:
-    linear-gradient(180deg, rgba(23, 21, 15, 0.82) 0%, rgba(23, 21, 15, 0.58) 55%, rgba(23, 21, 15, 0.86) 100%),
+    linear-gradient(180deg, rgba(23, 21, 15, 0.7) 0%, rgba(23, 21, 15, 0.3) 50%, rgba(23, 21, 15, 0.78) 100%),
     url('/photos/life-courtyard.jpg') center / cover no-repeat,
     var(--ink);
 }
@@ -570,7 +570,7 @@
 .page-head {
   padding: 1.3rem 1.5rem;
   background:
-    linear-gradient(90deg, var(--white) 0%, rgba(255, 253, 247, 0.96) 45%, rgba(255, 253, 247, 0.6) 100%),
+    linear-gradient(90deg, var(--white) 0%, rgba(255, 253, 247, 0.92) 48%, rgba(255, 253, 247, 0.28) 100%),
     url('/photos/life-yard.jpg') center 40% / cover no-repeat,
     var(--white);
   border: 2px solid var(--ink);
@@ -582,12 +582,16 @@
   .hero {
     padding: 3rem 0 2.4rem;
     background:
-      linear-gradient(180deg, rgba(243, 238, 226, 0.92), rgba(243, 238, 226, 0.82)),
+      linear-gradient(180deg, rgba(243, 238, 226, 0.82), rgba(243, 238, 226, 0.6)),
       url('/photos/life-sunset.jpg') center / cover no-repeat,
       var(--paper);
   }
   .page-head {
     padding: 1rem 1.1rem;
+    background:
+      linear-gradient(90deg, rgba(255, 253, 247, 0.93), rgba(255, 253, 247, 0.7)),
+      url('/photos/life-yard.jpg') center 40% / cover no-repeat,
+      var(--white);
   }
 }
 
