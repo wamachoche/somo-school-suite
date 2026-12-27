@@ -23,7 +23,7 @@ export default function Academics() {
   const activeSubject = areas.includes(subject) ? subject : areas[0];
   const info = classById(cls);
   const learners = data.learners
-    .filter((l) => l.cls === cls)
+    .filter((l) => l.cls === cls && l.active !== false)
     .sort((a, b) => a.name.localeCompare(b.name));
 
   const gradeFor = (pct) => gradeOf(info.curriculum, pct);
