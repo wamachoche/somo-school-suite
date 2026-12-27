@@ -4,6 +4,7 @@ import {
   can,
   canManage,
   nextAdmissionNumber,
+  cleanAdmPrefix,
   validateMark,
   validatePayment,
   activeTerm,
@@ -85,4 +86,21 @@ test('pagination keeps the page inside the real range', () => {
   assert.equal(paginate(rows, 99, 10).page, 3);
   assert.equal(paginate(rows, -4, 10).page, 1);
   assert.equal(paginate([], 1, 10).pages, 1);
+});
+
+test('a school prefix is used and counted on its own', () => {
+  const learners = [{ adm: 'SOM/26/009' }, { adm: 'NGO/26/002' }, { adm: 'NGO/25/050' }];
+  assert.equal(nextAdmissionNumber(learners, 26, 'NGO'), 'NGO/26/003');
+  assert.equal(nextAdmissionNumber(learners, 26, 'ABC'), 'ABC/26/001');
+  assert.equal(nextAdmissionNumber(learners, 26), 'SOM/26/010');
+  // A bad prefix falls back to SOM and cannot inject a pattern.
+  assert.equal(nextAdmissionNumber(learners, 26, '.*'), 'SOM/26/010');
+});
+
+test('a prefix is 2 to 6 capitals or digits starting with a letter', () => {
+  assert.equal(cleanAdmPrefix(' ngo '), 'NGO');
+  assert.equal(cleanAdmPrefix('K2'), 'K2');
+  for (const bad of ['', 'A', 'TOOLONG7', '1AB', 'AB/', 'A B', null, undefined]) {
+    assert.equal(cleanAdmPrefix(bad), null, String(bad));
+  }
 });

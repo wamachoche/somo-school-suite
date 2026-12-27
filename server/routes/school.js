@@ -5,12 +5,13 @@ import {
   assertArea,
   assertAuditLogRead,
 } from '../access.js';
-import { bad, notFound } from '../errors.js';
+import { AppError, bad, notFound } from '../errors.js';
 import { audit } from '../audit.js';
 import { announcementDto, learnerDto } from '../dto.js';
 import { isUuid, loadLearner } from '../rows.js';
 import { requiredText, text } from '../util.js';
 import { cacheGet, cacheSet, cacheInvalidatePrefix } from '../cache.js';
+import { cleanAdmPrefix } from '../../src/lib/rules.js';
 
 const AUDIENCES = ['All', 'Learners & Parents', 'Parents'];
 
@@ -57,6 +58,7 @@ export default async function schoolRoutes(app) {
           name: school.rows[0].name,
           code: school.rows[0].code,
           county: school.rows[0].county,
+          admPrefix: school.rows[0].adm_prefix || 'SOM',
         },
         currentTerm: current ? { id: current.id, label: current.label, year: current.year } : null,
         classes: classes.rows.map((c) => ({
@@ -76,6 +78,30 @@ export default async function schoolRoutes(app) {
       user: request.user,
       myLearners: await myLearners(db, request.user, request.links),
     };
+  });
+
+  // The letters at the front of new admission numbers. Numbers already given out
+  // are never changed. Only a school admin may change it.
+  app.put('/api/school/admission-prefix', async (request) => {
+    assertArea(request.user, 'overview');
+    if (!['super_admin', 'school_admin', 'admin'].includes(request.user.role)) {
+      throw new AppError(403, 'area_denied', 'Only a school admin can change the admission prefix.');
+    }
+    const prefix = cleanAdmPrefix(request.body?.prefix);
+    if (!prefix) bad('Use 2 to 6 capital letters or digits, starting with a letter, for example NGO.');
+    const old = await db.query('select adm_prefix from schools where id = $1', [request.user.schoolId]);
+    await db.query('update schools set adm_prefix = $1 where id = $2', [prefix, request.user.schoolId]);
+    cacheInvalidatePrefix(`bootstrap:ref:${request.user.schoolId}`);
+    await audit(db, {
+      schoolId: request.user.schoolId,
+      actorId: request.user.id,
+      action: 'school.admission_prefix',
+      table: 'schools',
+      rowId: request.user.schoolId,
+      before: { prefix: old.rows[0]?.adm_prefix },
+      after: { prefix },
+    });
+    return { prefix };
   });
 
   app.get('/api/announcements', async (request) => {

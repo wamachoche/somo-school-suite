@@ -84,17 +84,27 @@ export function makeSchoolCode(name) {
   return `${initials}-${String(hash).padStart(4, '0')}`;
 }
 
-// Admission numbers look like SOM/26/007. The next number must be one more
-// than the highest number already used, never the length of the list.
-const ADM_RE = /^SOM\/(\d{2})\/(\d+)$/;
+// Admission numbers look like SOM/26/007: a school prefix, the two-digit year
+// and a running number. The next number is one more than the highest number
+// already used for that prefix and year, never the length of the list.
+export const DEFAULT_ADM_PREFIX = 'SOM';
 
-export function nextAdmissionNumber(learners, year = 26) {
+// A prefix is 2 to 6 capital letters or digits and starts with a letter.
+// Returns the cleaned prefix, or null when it is not allowed.
+export function cleanAdmPrefix(raw) {
+  const value = String(raw ?? '').trim().toUpperCase();
+  return /^[A-Z][A-Z0-9]{1,5}$/.test(value) ? value : null;
+}
+
+export function nextAdmissionNumber(learners, year = 26, prefix = DEFAULT_ADM_PREFIX) {
+  const safe = cleanAdmPrefix(prefix) || DEFAULT_ADM_PREFIX;
+  const re = new RegExp(`^${safe}/(\\d{2})/(\\d+)$`);
   const highest = learners.reduce((best, learner) => {
-    const match = ADM_RE.exec(String(learner?.adm || '').trim());
+    const match = re.exec(String(learner?.adm || '').trim());
     if (!match || Number(match[1]) !== year) return best;
     return Math.max(best, Number(match[2]));
   }, 0);
-  return `SOM/${year}/${String(highest + 1).padStart(3, '0')}`;
+  return `${safe}/${year}/${String(highest + 1).padStart(3, '0')}`;
 }
 
 // A mark is a whole number from 0 to 100, or empty.
