@@ -15,6 +15,6 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run security:secrets
-      # Reports known vulnerable packages. It does not block a merge yet.
+      # Blocks a merge when a package the live site runs has a known high or critical
+      # vulnerability. Packages used only for building and testing are not counted.
       - run: npm audit --omit=dev --audit-level=high
-        continue-on-error: true
