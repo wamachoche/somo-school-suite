@@ -31,6 +31,7 @@ import gradingRoutes from './routes/grading.js';
 import feeStructureRoutes from './routes/feeStructures.js';
 import promotionRoutes from './routes/promotions.js';
 import examRoutes from './routes/exams.js';
+import teachingRoutes from './routes/teaching.js';
 
 export async function buildApp({ db, logger = false } = {}) {
   if (!db) throw new Error('buildApp needs a database pool.');
@@ -147,6 +148,7 @@ export async function buildApp({ db, logger = false } = {}) {
     await feeStructureRoutes(api);
     await promotionRoutes(api);
     await examRoutes(api);
+    await teachingRoutes(api);
   });
 
   return app;

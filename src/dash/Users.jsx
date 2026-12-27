@@ -3,6 +3,7 @@ import { useStore } from '../lib/store.jsx';
 import { ROLES } from '../lib/rules.js';
 import { PageHead, Modal, Avatar, Empty } from './ui.jsx';
 import { paginate } from '../lib/rules.js';
+import Teaching from './Teaching.jsx';
 
 const PAGE_SIZE = 10;
 
@@ -229,6 +230,8 @@ export default function Users() {
           </form>
         </Modal>
       )}
+
+      {canEdit && <Teaching />}
 
       {toast && <div className="toast">{toast}</div>}
     </div>
