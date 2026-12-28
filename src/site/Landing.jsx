@@ -381,7 +381,8 @@ function Pricing() {
               </Link>
               <WhatsAppLink
                 className="btn btn-block"
-                label="Email us"
+                label="Chat on WhatsApp"
+                text={`Hello Somo, I would like to ask about the ${plan.name} plan.`}
               />
             </div>
           </div>
@@ -432,7 +433,7 @@ export default function Landing() {
                 </Link>
               </div>
               <p className="hero-note">
-                <b>Built for CBE &amp; 8-4-4</b> · Setup in one afternoon · Email support
+                <b>Built for CBE &amp; 8-4-4</b> · Setup in one afternoon · Email and WhatsApp support
               </p>
             </div>
             <HeroArt />
@@ -669,10 +670,11 @@ export default function Landing() {
                   Asked in every staffroom.
                 </h2>
                 <p style={{ color: 'var(--ink-2)', maxWidth: 340 }}>
-                  Still unsure? Send an email. A person answers, not a bot.
+                  Still unsure? Send an email or a WhatsApp message. A person
+                  answers, not a bot.
                 </p>
-                <div style={{ marginTop: '1.4rem' }}>
-                  <WhatsAppLink className="btn btn-ink" label="Email us" />
+                <div style={{ marginTop: '1.4rem', display: 'flex', gap: '0.6rem', flexWrap: 'wrap' }}>
+                  <WhatsAppLink className="btn btn-ink" label="Chat on WhatsApp" />
                 </div>
               </div>
               <div>

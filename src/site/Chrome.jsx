@@ -3,6 +3,14 @@ import { Link } from 'react-router-dom';
 import { ThemeToggle } from '../lib/ui.jsx';
 
 export const CONTACT_EMAIL = 'hello@somo.school';
+// Support phone. Shown as 0785 471 797, dialled in Kenya.
+export const CONTACT_PHONE = '0785471797';
+// WhatsApp needs the country code, no plus sign and no spaces.
+export const CONTACT_WHATSAPP = '254785471797';
+
+export function whatsappHref(text = 'Hello Somo, I would like to ask about the school suite.') {
+  return `https://wa.me/${CONTACT_WHATSAPP}?text=${encodeURIComponent(text)}`;
+}
 
 export function SiteHeader() {
   const [open, setOpen] = useState(false);
@@ -70,6 +78,7 @@ export function SiteFooter() {
               <li><Link to="/register">Register a school</Link></li>
               <li><Link to="/login">Sign in</Link></li>
               <li><a href="/#faq">Help centre</a></li>
+              <li><a href={whatsappHref()} target="_blank" rel="noopener noreferrer">WhatsApp support</a></li>
               <li><a href={`mailto:${CONTACT_EMAIL}`}>Email support</a></li>
             </ul>
           </div>
@@ -77,6 +86,11 @@ export function SiteFooter() {
             <h4>Reach us</h4>
             <ul>
               <li><a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a></li>
+              <li>
+                <a href={whatsappHref()} target="_blank" rel="noopener noreferrer">
+                  0785 471 797 (WhatsApp)
+                </a>
+              </li>
               <li>Ngong Road, Nairobi</li>
               <li>Mon – Fri, 8 am – 5 pm</li>
             </ul>
@@ -97,10 +111,19 @@ export function SiteFooter() {
   );
 }
 
-// The old placeholder WhatsApp number is gone. Support is by email for now.
-export function WhatsAppLink({ className = 'btn btn-outline btn-sm', label = 'Email us' }) {
+// Support chat on WhatsApp. Opens a chat with a message already written.
+export function WhatsAppLink({
+  className = 'btn btn-outline btn-sm',
+  label = 'Chat on WhatsApp',
+  text,
+}) {
   return (
-    <a className={className} href={`mailto:${CONTACT_EMAIL}`}>
+    <a
+      className={className}
+      href={whatsappHref(text)}
+      target="_blank"
+      rel="noopener noreferrer"
+    >
       {label}
     </a>
   );
