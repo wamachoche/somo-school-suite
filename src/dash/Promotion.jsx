@@ -1,11 +1,13 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from '../lib/api.js';
 import { useStore } from '../lib/store.jsx';
+import { useConfirm } from '../lib/ui.jsx';
 
 // Move whole classes up at the end of the year. The learners who finish leave
 // the active list but are kept. A promotion can be undone.
 export default function Promotion() {
   const { reload } = useStore();
+  const confirm = useConfirm();
   const [classes, setClasses] = useState([]);
   const [history, setHistory] = useState([]);
   const [targets, setTargets] = useState({});
@@ -31,9 +33,11 @@ export default function Promotion() {
 
   const run = async () => {
     if (!rows.length) return setMessage('No class has learners to promote.');
-    const ok = window.confirm(
-      `Promote ${total} learners in ${rows.length} classes? You can undo this from the list below until someone changes those learners.`
-    );
+    const ok = await confirm({
+      title: `Promote ${total} learners?`,
+      body: `This moves learners in ${rows.length} classes. You can undo it from the list below until someone changes those learners.`,
+      confirmLabel: 'Promote',
+    });
     if (!ok) return;
     setBusy(true);
     try {
@@ -51,7 +55,12 @@ export default function Promotion() {
   };
 
   const undo = async (p) => {
-    if (!window.confirm('Put these learners back in their old classes?')) return;
+    const ok = await confirm({
+      title: 'Undo this promotion?',
+      body: 'These learners go back to their old classes. Learners changed since the promotion stay where they are.',
+      confirmLabel: 'Undo promotion',
+    });
+    if (!ok) return;
     try {
       const res = await apiRequest(`/api/promotions/${p.id}/undo`, { method: 'POST', body: {} });
       setMessage(

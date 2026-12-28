@@ -6,6 +6,7 @@ import GradingScale from './GradingScale.jsx';
 import Exams from './Exams.jsx';
 import { isDemoMode } from '../lib/api.js';
 import { PageHead, GradeBadge, Empty } from './ui.jsx';
+import { useToast } from '../lib/ui.jsx';
 
 export default function Academics() {
   const { data, addArea, removeArea, setMark, session } = useStore();
@@ -14,12 +15,7 @@ export default function Academics() {
   const [term, setTerm] = useState('Term 2');
   const [subject, setSubject] = useState('English');
   const [newArea, setNewArea] = useState('');
-  const [toast, setToast] = useState('');
-
-  const say = (msg) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(''), 2400);
-  };
+  const say = useToast();
 
   const areas = allSubjects(data, cls);
   const activeSubject = areas.includes(subject) ? subject : areas[0];
@@ -290,7 +286,6 @@ export default function Academics() {
         </div>
       )}
 
-      {toast && <div className="toast">{toast}</div>}
     </div>
   );
 }

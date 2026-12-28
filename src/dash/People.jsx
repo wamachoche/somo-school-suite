@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { CLASSES, classById } from '../lib/seed.js';
 import { PageHead, Modal, Avatar, Empty } from './ui.jsx';
+import { useToast } from '../lib/ui.jsx';
 
 const AUDIENCES = ['All', 'Learners & Parents', 'Parents', 'Teachers'];
 
@@ -14,12 +15,7 @@ export default function People() {
   const [teacherModal, setTeacherModal] = useState(false);
   const [tForm, setTForm] = useState({ name: '', role: 'Subject Teacher', subjects: '', classes: [] });
   const [aForm, setAForm] = useState({ title: '', body: '', audience: 'All' });
-  const [toast, setToast] = useState('');
-
-  const say = (m) => {
-    setToast(m);
-    window.setTimeout(() => setToast(''), 2400);
-  };
+  const say = useToast();
 
   const saveTeacher = (e) => {
     e.preventDefault();
@@ -238,7 +234,6 @@ export default function People() {
         </Modal>
       )}
 
-      {toast && <div className="toast">{toast}</div>}
     </div>
   );
 }

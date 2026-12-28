@@ -7,6 +7,7 @@ import { activeTerm, canManage, paginate } from '../lib/rules.js';
 import AdmissionPrefix from './AdmissionPrefix.jsx';
 import Promotion from './Promotion.jsx';
 import { isDemoMode } from '../lib/api.js';
+import { useToast, useConfirm } from '../lib/ui.jsx';
 
 const PAGE_SIZE = 10;
 
@@ -28,15 +29,11 @@ export default function Learners() {
   const [form, setForm] = useState(blank);
   const [formError, setFormError] = useState('');
   const [page, setPage] = useState(1);
-  const [toast, setToast] = useState('');
   const [showLeft, setShowLeft] = useState(false);
+  const say = useToast();
+  const confirm = useConfirm();
   const [importing, setImporting] = useState(false);
   const term = activeTerm(data.school.term);
-
-  const say = (msg) => {
-    setToast(msg);
-    window.setTimeout(() => setToast(''), 2600);
-  };
 
   const learners = useMemo(() => {
     let rows = showLeft ? data.learners : data.learners.filter((l) => l.active !== false);
@@ -100,9 +97,15 @@ export default function Learners() {
   };
 
   const remove = async (learner) => {
-    if (window.confirm(`Remove ${learner.name} from the learner list? This also removes the fee invoice.`)) {
+    const ok = await confirm({
+      title: `Remove ${learner.name}?`,
+      body: 'This removes the learner and their fee invoice. This step cannot be undone.',
+      confirmLabel: 'Remove learner',
+      danger: true,
+    });
+    if (ok) {
       const error = await deleteLearner(learner.id);
-      if (error) { say(error); return; }
+      if (error) { say(error, 'error'); return; }
       setModal(null);
       say(`${learner.name} removed.`);
     }
@@ -418,8 +421,6 @@ export default function Learners() {
 
       {canManage(role) && !isDemoMode() && <AdmissionPrefix />}
       {canManage(role) && !isDemoMode() && <Promotion />}
-
-      {toast && <div className="toast">{toast}</div>}
     </div>
   );
 }

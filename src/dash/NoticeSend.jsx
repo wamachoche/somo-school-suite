@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
 import { apiRequest, isDemoMode } from '../lib/api.js';
+import { useConfirm } from '../lib/ui.jsx';
 
 // Send one notice to parents by SMS or email. Shown only to school admins.
 export default function NoticeSend({ id, say }) {
+  const confirm = useConfirm();
   const [channels, setChannels] = useState(null);
   const [busy, setBusy] = useState('');
 
@@ -15,7 +17,12 @@ export default function NoticeSend({ id, say }) {
 
   const send = async (channel) => {
     const label = channel === 'sms' ? 'SMS' : 'email';
-    if (!window.confirm(`Send this notice to all parents by ${label}? Parents are contacted once each.`)) return;
+    const ok = await confirm({
+      title: `Send this notice by ${label}?`,
+      body: 'Every parent gets this notice once.',
+      confirmLabel: `Send by ${label}`,
+    });
+    if (!ok) return;
     setBusy(channel);
     try {
       const res = await apiRequest(`/api/announcements/${id}/send`, { method: 'POST', body: { channel } });

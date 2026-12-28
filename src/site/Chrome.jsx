@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { ThemeToggle } from '../lib/ui.jsx';
 
 export const CONTACT_EMAIL = 'hello@somo.school';
 
@@ -24,6 +25,7 @@ export function SiteHeader() {
             </Link>
           </div>
         </nav>
+        <ThemeToggle />
         <button
           className="menu-toggle"
           aria-label={open ? 'Close menu' : 'Open menu'}

@@ -2,11 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { apiRequest } from '../lib/api.js';
 import { useStore } from '../lib/store.jsx';
 import { canManage } from '../lib/rules.js';
+import { useConfirm } from '../lib/ui.jsx';
 
 // Named exams in a term, each with a weight. The term mark is the weighted
 // average of the exams marked so far, so reports keep using one term mark.
 export default function Exams() {
   const { session, reload } = useStore();
+  const confirm = useConfirm();
   const role = session?.role || 'admin';
   const canSetUp = canManage(role) || role === 'head_teacher' || role === 'deputy_principal';
 
@@ -95,7 +97,13 @@ export default function Exams() {
     } catch (e) { setMessage(e.message || 'Could not change the weight.'); loadExams(); }
   };
   const remove = async (x) => {
-    if (!window.confirm(`Remove ${x.name} and all its marks?`)) return;
+    const ok = await confirm({
+      title: `Remove ${x.name}?`,
+      body: 'The exam and all its marks are removed. Term marks are rebuilt. This cannot be undone.',
+      confirmLabel: 'Remove exam',
+      danger: true,
+    });
+    if (!ok) return;
     try {
       await apiRequest(`/api/exams/${x.id}`, { method: 'DELETE' });
       setMessage(`${x.name} removed.`);

@@ -5,6 +5,7 @@ import { PageHead, StatCard, Modal, Empty, NoLearner } from './ui.jsx';
 import FeeSetup from './FeeSetup.jsx';
 import { isDemoMode } from '../lib/api.js';
 import { canManage } from '../lib/rules.js';
+import { useToast } from '../lib/ui.jsx';
 
 // Printed statements are HTML. Escape every value that comes from a record.
 const esc = (value) =>
@@ -29,12 +30,7 @@ export default function Fees() {
   const [payForm, setPayForm] = useState({ amount: '', method: 'M-Pesa', ref: '' });
   const [statement, setStatement] = useState(null);
   const [payError, setPayError] = useState('');
-  const [toast, setToast] = useState('');
-
-  const say = (m) => {
-    setToast(m);
-    window.setTimeout(() => setToast(''), 2400);
-  };
+  const say = useToast();
 
   const invoices = useMemo(() => {
     let rows = data.invoices;
@@ -320,8 +316,6 @@ export default function Fees() {
       )}
 
       {canManage(role) && !isDemoMode() && <FeeSetup />}
-
-      {toast && <div className="toast">{toast}</div>}
     </div>
   );
 }

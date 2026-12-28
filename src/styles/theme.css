@@ -1,0 +1,581 @@
+/* ============ Glass surfaces, toasts, confirm dialogs, dark mode ============ */
+:root {
+  --glass: rgba(252, 255, 253, 0.58);
+  --glass-strong: rgba(252, 255, 253, 0.78);
+  --glass-line: rgba(15, 42, 36, 0.14);
+  --glass-line-strong: rgba(15, 42, 36, 0.26);
+  --glass-highlight: rgba(255, 255, 255, 0.72);
+  --glass-blur: blur(18px) saturate(1.35);
+  --glass-shadow: 0 18px 40px -24px rgba(11, 42, 33, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  --radius-glass: 16px;
+  --wash-1: rgba(16, 185, 129, 0.14);
+  --wash-2: rgba(253, 224, 71, 0.2);
+  --wash-3: rgba(109, 40, 217, 0.1);
+  --side-bg: #0b1f1a;
+  --side-text: #eafff7;
+}
+
+[data-theme='dark'] {
+  --paper: #0e1613;
+  --paper-2: #16221d;
+  --white: #1a2822;
+  --ink: #e6f4ee;
+  --ink-2: #c9ded6;
+  --muted: #94aca3;
+  --coral: #34d399;
+  --coral-dark: #6ee7b7;
+  --olive: #86efac;
+  --gold: #fde047;
+  --sky: #c4b5fd;
+  --shadow: 5px 5px 0 rgba(0, 0, 0, 0.7);
+  --shadow-sm: 3px 3px 0 rgba(0, 0, 0, 0.7);
+  --glass: rgba(26, 40, 34, 0.56);
+  --glass-strong: rgba(26, 40, 34, 0.82);
+  --glass-line: rgba(230, 244, 238, 0.14);
+  --glass-line-strong: rgba(230, 244, 238, 0.28);
+  --glass-highlight: rgba(255, 255, 255, 0.1);
+  --glass-shadow: 0 20px 44px -22px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --wash-1: rgba(52, 211, 153, 0.14);
+  --wash-2: rgba(253, 224, 71, 0.08);
+  --wash-3: rgba(109, 40, 217, 0.16);
+}
+
+/* Soft colour wash behind the glass so the blur has something to show. */
+body {
+  background:
+    radial-gradient(1100px 720px at 6% -10%, var(--wash-1), transparent 62%),
+    radial-gradient(900px 640px at 96% 2%, var(--wash-2), transparent 64%),
+    radial-gradient(900px 720px at 62% 102%, var(--wash-3), transparent 62%),
+    var(--paper);
+  background-attachment: fixed;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+/* ---------- glass headings and panels ---------- */
+.page-head {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line);
+  border-top-color: var(--glass-highlight);
+  border-radius: var(--radius-glass);
+  box-shadow: var(--glass-shadow);
+  padding: 1.15rem 1.4rem;
+  margin-bottom: 1.4rem;
+}
+
+.page-head h1 {
+  letter-spacing: -0.025em;
+}
+
+.panel,
+.kpi {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line);
+  border-top-color: var(--glass-highlight);
+  border-radius: var(--radius-glass);
+  box-shadow: var(--glass-shadow);
+}
+
+.panel-head {
+  background: transparent;
+  border-bottom: 1px solid var(--glass-line);
+}
+
+.panel-head h3 {
+  letter-spacing: -0.01em;
+}
+
+.panel .table th,
+.mark-row.head,
+.rc-table th {
+  background: transparent;
+}
+
+.kpi .k-ico {
+  background: var(--glass-strong);
+  border-color: var(--glass-line-strong);
+}
+
+/* Shell chrome */
+.topbar {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--glass-line);
+}
+
+.dash-main {
+  background: transparent;
+}
+
+.live-clock,
+.term-chip,
+.menu-btn,
+.chip-link {
+  background: var(--glass-strong);
+}
+
+.modal {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line-strong);
+  border-top-color: var(--glass-highlight);
+  border-radius: var(--radius-glass);
+  box-shadow: var(--glass-shadow), 8px 8px 0 rgba(23, 21, 15, 0.25);
+}
+
+.modal-head,
+.modal-foot {
+  background: transparent;
+  border-color: var(--glass-line);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.site-header {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border-bottom: 1px solid var(--glass-line);
+}
+
+/* Sidebar keeps its ink colour in both themes. */
+.side {
+  background: var(--side-bg);
+  color: var(--side-text);
+}
+
+.side .brand {
+  color: var(--side-text);
+}
+
+.side .brand-mark {
+  background: var(--side-text);
+  color: var(--side-bg);
+}
+
+/* ---------- theme toggle ---------- */
+.theme-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--glass-line-strong);
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--ink);
+  font-size: 1rem;
+  line-height: 1;
+  padding: 0;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.theme-toggle:hover {
+  transform: translateY(-1px) rotate(-8deg);
+  box-shadow: 0 6px 14px -8px rgba(23, 21, 15, 0.6);
+}
+
+/* ---------- toasts ---------- */
+.toast-stack {
+  position: fixed;
+  right: 1.4rem;
+  bottom: 1.4rem;
+  z-index: 400;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.6rem;
+  max-width: min(380px, calc(100vw - 2rem));
+  pointer-events: none;
+}
+
+.toast {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  width: 100%;
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  color: var(--ink);
+  border: 1px solid var(--glass-line-strong);
+  border-left: 4px solid var(--olive);
+  border-radius: 12px;
+  box-shadow: var(--glass-shadow), 0 24px 40px -26px rgba(0, 0, 0, 0.6);
+  padding: 0.7rem 0.7rem 0.7rem 0.9rem;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  max-width: 100%;
+  pointer-events: auto;
+  animation: toast-in 0.22s ease;
+}
+
+.toast.toast-error {
+  border-left-color: var(--coral-dark);
+}
+
+.toast.toast-info {
+  border-left-color: var(--sky);
+}
+
+.toast-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 0.42rem;
+  flex-shrink: 0;
+  background: var(--olive);
+}
+
+.toast-error .toast-dot {
+  background: var(--coral-dark);
+}
+
+.toast-info .toast-dot {
+  background: var(--sky);
+}
+
+.toast-text {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.toast-x {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 0.78rem;
+  line-height: 1;
+  padding: 0.25rem;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.toast-x:hover {
+  color: var(--ink);
+  background: rgba(127, 127, 127, 0.16);
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* ---------- styled confirm dialog ---------- */
+.confirm-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 1.2rem;
+  background: rgba(23, 21, 15, 0.5);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  animation: confirm-fade 0.15s ease;
+}
+
+.confirm-card {
+  width: min(430px, 100%);
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-line-strong);
+  border-top-color: var(--glass-highlight);
+  border-radius: 20px;
+  box-shadow: var(--glass-shadow), 0 34px 60px -32px rgba(0, 0, 0, 0.6);
+  padding: 1.5rem 1.5rem 1.3rem;
+  animation: pop 0.18s ease;
+}
+
+.confirm-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  margin-bottom: 0.9rem;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 1.2rem;
+  border: 1.5px solid var(--olive);
+  color: var(--olive);
+  background: rgba(55, 80, 58, 0.12);
+}
+
+.confirm-icon.danger {
+  border-color: var(--coral-dark);
+  color: var(--coral-dark);
+  background: rgba(228, 87, 46, 0.12);
+}
+
+.confirm-card h3 {
+  font-size: 1.35rem;
+}
+
+.confirm-card p {
+  color: var(--ink-2);
+  font-size: 0.92rem;
+  margin-top: 0.45rem;
+}
+
+.confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 1.3rem;
+  flex-wrap: wrap;
+}
+
+.btn-danger-solid {
+  background: var(--coral);
+  border-color: var(--ink);
+  color: #fffdf7;
+}
+
+[data-theme='dark'] .btn-danger-solid {
+  color: #1a120c;
+}
+
+@keyframes confirm-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast,
+  .confirm-backdrop,
+  .confirm-card {
+    animation: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .toast-stack {
+    right: 0.8rem;
+    left: 0.8rem;
+    bottom: 0.8rem;
+    align-items: stretch;
+    max-width: none;
+  }
+  .page-head {
+    padding: 0.95rem 1rem;
+  }
+}
+
+/* ---------- dark mode fixes for hard-coded light colours ---------- */
+[data-theme='dark'] .site-header {
+  border-bottom: 1px solid var(--glass-line);
+}
+
+[data-theme='dark'] .table td,
+[data-theme='dark'] .mark-row,
+[data-theme='dark'] .notice-item,
+[data-theme='dark'] .table.timetable th,
+[data-theme='dark'] .table.timetable td,
+[data-theme='dark'] .table th,
+[data-theme='dark'] .rc-table th,
+[data-theme='dark'] .rc-table td,
+[data-theme='dark'] .rc-meta {
+  border-color: rgba(240, 234, 217, 0.14);
+}
+
+[data-theme='dark'] .table tbody tr:hover {
+  background: rgba(240, 234, 217, 0.06);
+}
+
+[data-theme='dark'] .lc-meta {
+  border-left-color: rgba(240, 234, 217, 0.2);
+}
+
+[data-theme='dark'] .sheet-row {
+  border-bottom-color: rgba(240, 234, 217, 0.25);
+}
+
+[data-theme='dark'] .btn-ghost:hover {
+  background: rgba(240, 234, 217, 0.08);
+}
+
+[data-theme='dark'] .btn-coral {
+  color: #1a120c;
+}
+
+[data-theme='dark'] .btn-ink {
+  color: #14130f;
+}
+
+[data-theme='dark'] .stats-band {
+  background: #0d0c09;
+  color: #f3eee2;
+  border-color: rgba(240, 234, 217, 0.14);
+}
+
+[data-theme='dark'] .stats-band .stat-cell b {
+  color: #f3eee2;
+}
+
+[data-theme='dark'] .stats-band .stat-cell span {
+  color: rgba(243, 238, 226, 0.6);
+}
+
+[data-theme='dark'] .ticker,
+[data-theme='dark'] .role-banner,
+[data-theme='dark'] .path-pill.hot {
+  color: #17150f;
+}
+
+[data-theme='dark'] .ticker {
+  border-bottom-color: rgba(240, 234, 217, 0.2);
+}
+
+[data-theme='dark'] .badge.ee,
+[data-theme='dark'] .badge.good {
+  background: rgba(147, 181, 151, 0.16);
+  border-color: var(--olive);
+  color: #b9d6bd;
+}
+
+[data-theme='dark'] .badge.me,
+[data-theme='dark'] .badge.warn {
+  background: rgba(233, 184, 89, 0.16);
+  border-color: var(--gold);
+  color: #f1cf8a;
+}
+
+[data-theme='dark'] .badge.ae {
+  background: rgba(255, 123, 84, 0.16);
+  border-color: var(--coral);
+  color: #ffb39c;
+}
+
+[data-theme='dark'] .badge.be,
+[data-theme='dark'] .badge.bad {
+  background: rgba(255, 107, 107, 0.16);
+  border-color: #e07a7a;
+  color: #ffa3a3;
+}
+
+[data-theme='dark'] .badge.plain {
+  background: rgba(240, 234, 217, 0.08);
+  border-color: rgba(240, 234, 217, 0.3);
+  color: var(--muted);
+}
+
+/* Charts draw with fixed ink colours; remap them for dark mode. */
+[data-theme='dark'] .chart line[stroke^='rgba(23'],
+[data-theme='dark'] .chart line[stroke='rgba(23, 21, 15, 0.12)'] {
+  stroke: rgba(240, 234, 217, 0.18);
+}
+
+[data-theme='dark'] .chart line[stroke='#17150f'] {
+  stroke: var(--ink);
+}
+
+[data-theme='dark'] .chart text[fill='#6d6655'] {
+  fill: var(--muted);
+}
+
+[data-theme='dark'] .chart text[fill='#17150f'] {
+  fill: var(--ink);
+}
+
+[data-theme='dark'] .chart circle[fill='#f3eee2'] {
+  fill: var(--paper);
+}
+
+[data-theme='dark'] .chart circle[stroke='#17150f'] {
+  stroke: var(--ink);
+}
+
+[data-theme='dark'] .chart circle[stroke='#e8e0cd'] {
+  stroke: var(--paper-2);
+}
+
+[data-theme='dark'] .sk-line,
+[data-theme='dark'] .sk-box {
+  background: linear-gradient(90deg, var(--paper-2), var(--white), var(--paper-2));
+  background-size: 200% 100%;
+}
+
+[data-theme='dark'] .form-error {
+  background: rgba(255, 123, 84, 0.1);
+}
+
+[data-theme='dark'] .auth-divider::before,
+[data-theme='dark'] .auth-divider::after {
+  background: rgba(240, 234, 217, 0.25);
+}
+
+/* Ink surfaces carry light text. Keep them dark when the theme flips. */
+[data-theme='dark'] .cta-band,
+[data-theme='dark'] .auth-art,
+[data-theme='dark'] .plan.featured,
+[data-theme='dark'] .role-box.on,
+[data-theme='dark'] .demo-role:hover {
+  background: var(--side-bg);
+  color: var(--side-text);
+}
+
+[data-theme='dark'] .cta-band h2 {
+  color: var(--side-text);
+}
+
+[data-theme='dark'] .cta-band .btn:not(.btn-coral) {
+  color: var(--side-text) !important;
+  border-color: var(--side-text) !important;
+  background: transparent !important;
+}
+
+/* The sign-in panel sets the brand colour inline. Flip it back to light. */
+[data-theme='dark'] .auth-art .brand {
+  color: var(--side-text) !important;
+}
+
+[data-theme='dark'] .auth-art .brand-mark {
+  background: var(--side-text) !important;
+  color: var(--side-bg) !important;
+}
+
+[data-theme='dark'] .demo-note {
+  background: rgba(230, 244, 238, 0.06);
+  border-color: rgba(230, 244, 238, 0.25);
+}
+
+/* The landing hero fades a photo behind the text. The fade must be dark too. */
+[data-theme='dark'] .hero {
+  background:
+    linear-gradient(90deg, var(--paper) 0%, rgba(14, 22, 19, 0.9) 34%, rgba(14, 22, 19, 0.62) 66%, rgba(14, 22, 19, 0.28) 100%),
+    url('/photos/life-sunset.jpg') center 38% / cover no-repeat,
+    var(--paper);
+}
+
+@media (max-width: 860px) {
+  [data-theme='dark'] .hero {
+    background:
+      linear-gradient(180deg, rgba(14, 22, 19, 0.82), rgba(14, 22, 19, 0.6)),
+      url('/photos/life-sunset.jpg') center / cover no-repeat,
+      var(--paper);
+  }
+}
+
+[data-theme='dark'] .modal-backdrop {
+  background: rgba(0, 0, 0, 0.62);
+}

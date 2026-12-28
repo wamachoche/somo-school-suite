@@ -4,6 +4,7 @@ import { ROLES } from '../lib/rules.js';
 import { PageHead, Modal, Avatar, Empty } from './ui.jsx';
 import { paginate } from '../lib/rules.js';
 import Teaching from './Teaching.jsx';
+import { useToast, useConfirm } from '../lib/ui.jsx';
 
 const PAGE_SIZE = 10;
 
@@ -33,9 +34,8 @@ export default function Users() {
   const [form, setForm] = useState(blank);
   const [formError, setFormError] = useState('');
   const [page, setPage] = useState(1);
-  const [toast, setToast] = useState('');
-
-  const say = (msg) => { setToast(msg); window.setTimeout(() => setToast(''), 2600); };
+  const say = useToast();
+  const confirm = useConfirm();
 
   const learners = data.learners || [];
 
@@ -98,9 +98,15 @@ export default function Users() {
   };
 
   const remove = async (u) => {
-    if (window.confirm(`Disable ${u.name || u.email}?`)) {
+    const ok = await confirm({
+      title: `Disable ${u.name || u.email}?`,
+      body: 'This person cannot sign in until you turn the account back on.',
+      confirmLabel: 'Disable account',
+      danger: true,
+    });
+    if (ok) {
       const err = await deleteUser(u.id);
-      if (err) { say(err); return; }
+      if (err) { say(err, 'error'); return; }
       say('User account disabled.');
     }
   };
@@ -232,8 +238,6 @@ export default function Users() {
       )}
 
       {canEdit && <Teaching />}
-
-      {toast && <div className="toast">{toast}</div>}
     </div>
   );
 }

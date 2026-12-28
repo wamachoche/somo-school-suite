@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-do
 import { useStore } from '../lib/store.jsx';
 import LiveClock from './LiveClock.jsx';
 import { menuAllows } from '../lib/rules.js';
+import { ThemeToggle, useConfirm } from '../lib/ui.jsx';
 
 const NAV = [
   { key: 'overview', area: 'overview', to: '/app', label: 'Overview', icon: '01', end: true },
@@ -53,6 +54,7 @@ export default function Dashboard() {
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const confirm = useConfirm();
 
   const role = session?.role || 'admin';
   const items = allowedItems(role);
@@ -157,7 +159,14 @@ export default function Dashboard() {
               <button
                 className="btn btn-sm"
                 type="button"
-                onClick={() => {
+                onClick={async () => {
+                  const ok = await confirm({
+                    title: 'Reset the demo data?',
+                    body: 'Every change you made in this demo will be lost. The sample school comes back.',
+                    confirmLabel: 'Reset demo',
+                    danger: true,
+                  });
+                  if (!ok) return;
                   resetDemo();
                   navigate('/app');
                 }}
@@ -179,6 +188,7 @@ export default function Dashboard() {
           </div>
           <div className="row">
             <LiveClock />
+            <ThemeToggle />
             <span className="term-chip">{data.school.term}</span>
             <Link to="/app/reports" className="btn btn-sm">Report cards</Link>
           </div>

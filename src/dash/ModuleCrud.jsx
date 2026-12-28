@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { apiRequest, isDemoMode } from '../lib/api.js';
 import { PageHead, Empty, Modal } from './ui.jsx';
+import { useToast, useConfirm } from '../lib/ui.jsx';
 
 export default function ModuleCrud({ title, endpoint, columns, fields, defaultForm }) {
   const [items, setItems] = useState([]);
@@ -8,6 +9,8 @@ export default function ModuleCrud({ title, endpoint, columns, fields, defaultFo
   const [busy, setBusy] = useState(false);
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState(defaultForm || {});
+  const say = useToast();
+  const confirm = useConfirm();
 
   const load = async () => {
     if (isDemoMode()) { setError('The demo runs in this browser only. Sign in to use this module.'); return; }
@@ -30,22 +33,32 @@ export default function ModuleCrud({ title, endpoint, columns, fields, defaultFo
     try {
       await apiRequest(endpoint, { method: 'POST', body: form });
       await load();
+      say('Record saved.');
     } catch (err) {
       setItems((prev) => prev.filter((x) => x.id !== tempId));
       setError(err.message || 'Could not save.');
+      say(err.message || 'Could not save.', 'error');
     }
   };
 
   const remove = async (id) => {
-    if (!window.confirm('Remove this record?')) return;
+    const ok = await confirm({
+      title: 'Remove this record?',
+      body: 'The record will be deleted. This step cannot be undone.',
+      confirmLabel: 'Remove record',
+      danger: true,
+    });
+    if (!ok) return;
     // Optimistic: drop the row immediately, restore on failure.
     const snapshot = items;
     setItems((prev) => prev.filter((x) => x.id !== id));
     try {
       await apiRequest(`${endpoint}/${id}`, { method: 'DELETE' });
+      say('Record removed.');
     } catch (err) {
       setItems(snapshot);
       setError(err.message || 'Could not remove.');
+      say(err.message || 'Could not remove.', 'error');
     }
   };
 

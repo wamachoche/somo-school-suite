@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../lib/store.jsx';
 import { PageHead, Modal, Avatar, Empty } from './ui.jsx';
 import { paginate } from '../lib/rules.js';
+import { useToast, useConfirm } from '../lib/ui.jsx';
 
 const PAGE_SIZE = 10;
 const blank = { employeeNo: '', name: '', department: '', position: '', phone: '', email: '', joined: '' };
@@ -15,9 +16,8 @@ export default function Staff() {
   const [form, setForm] = useState(blank);
   const [formError, setFormError] = useState('');
   const [page, setPage] = useState(1);
-  const [toast, setToast] = useState('');
-
-  const say = (msg) => { setToast(msg); window.setTimeout(() => setToast(''), 2600); };
+  const say = useToast();
+  const confirm = useConfirm();
 
   const staff = useMemo(() => {
     let rows = data.staff || [];
@@ -74,9 +74,15 @@ export default function Staff() {
   };
 
   const remove = async (s) => {
-    if (window.confirm(`Remove ${s.name} from staff?`)) {
+    const ok = await confirm({
+      title: `Remove ${s.name}?`,
+      body: 'This staff record will be removed. This step cannot be undone.',
+      confirmLabel: 'Remove record',
+      danger: true,
+    });
+    if (ok) {
       const err = await deleteStaff(s.id);
-      if (err) { say(err); return; }
+      if (err) { say(err, 'error'); return; }
       setModal(null);
       say(`${s.name} removed.`);
     }
@@ -173,7 +179,6 @@ export default function Staff() {
         </Modal>
       )}
 
-      {toast && <div className="toast">{toast}</div>}
     </div>
   );
 }

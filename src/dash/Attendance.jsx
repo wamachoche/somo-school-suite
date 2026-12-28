@@ -3,6 +3,7 @@ import { useStore } from '../lib/store.jsx';
 import { CLASSES } from '../lib/seed.js';
 import { PageHead, Empty } from './ui.jsx';
 import { apiRequest } from '../lib/api.js';
+import { useToast } from '../lib/ui.jsx';
 
 const STATUSES = ['present', 'absent', 'late', 'excused'];
 
@@ -16,9 +17,7 @@ export default function Attendance() {
   const [register, setRegister] = useState([]);
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [toast, setToast] = useState('');
-
-  const say = (msg) => { setToast(msg); window.setTimeout(() => setToast(''), 2600); };
+  const say = useToast();
 
   // Real sessions use the school's own classes from /api/bootstrap. Demo
   // sessions use the sample classes. No name matching is needed.
@@ -172,7 +171,6 @@ export default function Attendance() {
         <div className="panel"><Empty>No learners in this class.</Empty></div>
       )}
 
-      {toast && <div className="toast">{toast}</div>}
     </div>
   );
 }
