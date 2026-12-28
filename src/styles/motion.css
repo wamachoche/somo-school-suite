@@ -34,8 +34,8 @@ html.motion.mo-public .mo-bar {
 
 .mo-top {
   position: fixed;
-  right: 28px;
-  bottom: 94px; /* sits above the WhatsApp button */
+  left: 24px; /* the left corner, so it never meets the WhatsApp button */
+  bottom: 24px;
   width: 48px;
   height: 48px;
   border-radius: 50%;
@@ -875,7 +875,7 @@ html.motion .mo-lb-thumb:hover {
     justify-content: flex-start;
   }
   .mo-top {
-    right: 0.8rem;
+    left: 0.8rem;
     bottom: 0.8rem;
     width: 44px;
     height: 44px;
@@ -901,9 +901,3 @@ html.motion .mo-lb-thumb:hover {
   }
 }
 
-@media (max-width: 700px) {
-  .mo-top {
-    right: calc(18px + env(safe-area-inset-right, 0px));
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px) + 52px + 12px);
-  }
-}
