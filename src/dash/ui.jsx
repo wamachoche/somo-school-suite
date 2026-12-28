@@ -37,6 +37,11 @@ export function Modal({ title, onClose, children, footer, wide }) {
   const titleId = useId();
   const panelRef = useRef(null);
   const restoreTo = useRef(null);
+  // Pages pass a new onClose function on every render. Reading it through a ref
+  // keeps the effect below from re-running (which stole focus and closed the
+  // phone keyboard after every typed letter).
+  const closeRef = useRef(onClose);
+  closeRef.current = onClose;
 
   useEffect(() => {
     restoreTo.current = document.activeElement;
@@ -49,7 +54,7 @@ export function Modal({ title, onClose, children, footer, wide }) {
     const onKey = (e) => {
       if (e.key === 'Escape') {
         e.stopPropagation();
-        onClose();
+        closeRef.current();
         return;
       }
       if (e.key !== 'Tab' || !panel) return;
@@ -72,7 +77,7 @@ export function Modal({ title, onClose, children, footer, wide }) {
       document.body.style.overflow = previousOverflow;
       if (restoreTo.current?.focus) restoreTo.current.focus();
     };
-  }, [onClose]);
+  }, []);
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>

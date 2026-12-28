@@ -6,7 +6,7 @@ const AREA = {
   overview: 'overview', learners: 'learners', academics: 'academics', reports: 'reports', fees: 'fees', timetable: 'timetable',
   analytics: 'analytics', notices: 'people', staff: 'staff', attendance: 'attendance', users: 'settings', assistant: 'overview',
   files: 'settings', library: 'library', inventory: 'inventory', transport: 'transport', boarding: 'boarding', meals: 'meals',
-  medical: 'medical', discipline: 'discipline', console: 'console', payments: 'payments', sms: 'sms',
+  medical: 'medical', discipline: 'discipline', console: 'console', payments: 'payments', sms: 'sms', access: 'access',
 };
 const menu = (role) => Object.keys(AREA).filter((k) => menuAllows(role, k, AREA[k]));
 

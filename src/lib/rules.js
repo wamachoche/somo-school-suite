@@ -56,6 +56,7 @@ export const PERMISSIONS = {
   events: [...ALL_STAFF, 'student', 'parent'],
   documents: [...MANAGERS, ...LEADERS, 'registrar'],
   alumni: MANAGERS,
+  access: ALL_STAFF,
   console: ['super_admin'],
   payments: [...MANAGERS, 'accountant'],
   sms: MANAGERS,
@@ -67,22 +68,46 @@ export const PERMISSIONS = {
 const EVERYTHING = [
   'overview', 'learners', 'academics', 'reports', 'fees', 'timetable', 'analytics', 'notices',
   'staff', 'attendance', 'users', 'assistant', 'files', 'library', 'inventory', 'transport',
-  'boarding', 'meals', 'medical', 'discipline', 'payments', 'sms',
+  'boarding', 'meals', 'medical', 'discipline', 'payments', 'sms', 'access',
 ];
 export const ROLE_MENU = {
   super_admin: [...EVERYTHING, 'console'],
   school_admin: EVERYTHING,
   admin: EVERYTHING,
-  head_teacher: ['overview', 'learners', 'academics', 'reports', 'timetable', 'analytics', 'attendance', 'staff', 'notices', 'discipline', 'medical', 'assistant'],
-  deputy_principal: ['overview', 'learners', 'academics', 'reports', 'timetable', 'analytics', 'attendance', 'staff', 'notices', 'discipline', 'medical', 'assistant'],
-  teacher: ['overview', 'learners', 'academics', 'reports', 'timetable', 'attendance', 'notices', 'library', 'discipline', 'assistant'],
-  accountant: ['overview', 'fees', 'payments', 'analytics', 'notices'],
-  registrar: ['overview', 'learners', 'academics', 'reports', 'timetable', 'attendance', 'staff', 'notices'],
-  librarian: ['overview', 'library', 'timetable', 'notices'],
-  support_staff: ['overview', 'attendance', 'timetable', 'transport', 'boarding', 'meals', 'notices'],
+  head_teacher: ['overview', 'learners', 'academics', 'reports', 'timetable', 'analytics', 'attendance', 'staff', 'notices', 'discipline', 'medical', 'assistant', 'access'],
+  deputy_principal: ['overview', 'learners', 'academics', 'reports', 'timetable', 'analytics', 'attendance', 'staff', 'notices', 'discipline', 'medical', 'assistant', 'access'],
+  teacher: ['overview', 'learners', 'academics', 'reports', 'timetable', 'attendance', 'notices', 'library', 'discipline', 'assistant', 'access'],
+  accountant: ['overview', 'fees', 'payments', 'analytics', 'notices', 'access'],
+  registrar: ['overview', 'learners', 'academics', 'reports', 'timetable', 'attendance', 'staff', 'notices', 'access'],
+  librarian: ['overview', 'library', 'timetable', 'notices', 'access'],
+  support_staff: ['overview', 'attendance', 'timetable', 'transport', 'boarding', 'meals', 'notices', 'access'],
   parent: ['overview', 'reports', 'fees', 'attendance', 'timetable', 'notices', 'transport', 'meals'],
   student: ['overview', 'reports', 'timetable', 'attendance', 'notices', 'library', 'meals'],
 };
+
+// Pages a person can ask for on top of their role. Read-only: adding, changing and
+// removing records stays with the school admin.
+export const REQUESTABLE_AREAS = {
+  library: 'Library',
+  inventory: 'Inventory',
+  transport: 'Transport',
+  boarding: 'Boarding',
+  meals: 'Meals',
+  medical: 'Medical',
+  discipline: 'Discipline',
+  staff: 'Staff records',
+};
+
+// Who may decide a request: school admins for everyone; a head teacher or
+// deputy for the staff under them, and only for pages they can open themselves.
+const DOWNLINE = ['teacher', 'librarian', 'support_staff', 'registrar', 'accountant'];
+export function canDecideAccess(actorRole, targetRole, area) {
+  if (isManager(actorRole)) return targetRole !== 'super_admin' || actorRole === 'super_admin';
+  if (actorRole === 'head_teacher' || actorRole === 'deputy_principal') {
+    return DOWNLINE.includes(targetRole) && can(actorRole, area);
+  }
+  return false;
+}
 
 export function menuAllows(role, key, area) {
   return (ROLE_MENU[role] || []).includes(key) && can(role, area);

@@ -32,6 +32,7 @@ import feeStructureRoutes from './routes/feeStructures.js';
 import promotionRoutes from './routes/promotions.js';
 import examRoutes from './routes/exams.js';
 import teachingRoutes from './routes/teaching.js';
+import accessRoutes from './routes/access.js';
 import announceSendRoutes from './routes/announceSend.js';
 
 export async function buildApp({ db, logger = false } = {}) {
@@ -119,6 +120,11 @@ export async function buildApp({ db, logger = false } = {}) {
       if (!user) throw new AppError(401, 'not_signed_in', 'Sign in to continue.');
       request.user = user;
       request.links = await loadLinks(db, user);
+      const granted = await db.query(
+        "select area from access_grants where user_id = $1 and status = 'granted'",
+        [user.id]
+      );
+      user.extraAreas = granted.rows.map((g) => g.area);
       if (!['GET', 'HEAD', 'OPTIONS'].includes(request.method)) {
         requireCsrf(request);
         requireJson(request);
@@ -150,6 +156,7 @@ export async function buildApp({ db, logger = false } = {}) {
     await promotionRoutes(api);
     await examRoutes(api);
     await teachingRoutes(api);
+    await accessRoutes(api);
     await announceSendRoutes(api);
   });
 
