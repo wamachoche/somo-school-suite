@@ -6,7 +6,7 @@ const GROUPS = [
   {
     id: 'stem',
     name: 'STEM',
-    color: '#e4572e',
+    color: '#10b981',
     items: [
       { id: 'sci', label: 'Scientific inquiry' },
       { id: 'tech', label: 'Technology & devices' },
@@ -23,7 +23,7 @@ const GROUPS = [
   {
     id: 'social',
     name: 'Social Sciences',
-    color: '#37503a',
+    color: '#047857',
     items: [
       { id: 'behaviour', label: 'Why people decide' },
       { id: 'issues', label: 'Poverty & rights' },
@@ -39,7 +39,7 @@ const GROUPS = [
   {
     id: 'arts',
     name: 'Arts & Sports Science',
-    color: '#dfa83a',
+    color: '#fde047',
     items: [
       { id: 'music', label: 'Music & performance' },
       { id: 'visual', label: 'Drawing & fine art' },

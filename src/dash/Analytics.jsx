@@ -45,14 +45,14 @@ export default function Analytics() {
     label: SHORT[s] || s.slice(0, 6),
     value: subjectMean(data, cls, s, term) ?? 0,
     display: String(subjectMean(data, cls, s, term) ?? '–'),
-    color: (subjectMean(data, cls, s, term) ?? 0) >= 65 ? '#37503a' : (subjectMean(data, cls, s, term) ?? 0) >= 50 ? '#dfa83a' : '#e4572e',
+    color: (subjectMean(data, cls, s, term) ?? 0) >= 65 ? '#047857' : (subjectMean(data, cls, s, term) ?? 0) >= 50 ? '#fde047' : '#10b981',
   }));
 
   const enrolment = CLASSES.map((c) => ({
     label: c.name.replace('Grade ', 'G').replace('Form ', 'F'),
     value: current.filter((l) => l.cls === c.id).length,
     display: String(current.filter((l) => l.cls === c.id).length),
-    color: c.curriculum === 'CBE' ? '#37503a' : '#2f6f7a',
+    color: c.curriculum === 'CBE' ? '#047857' : '#6d28d9',
   }));
 
   const rate = collectionRate(data);
@@ -126,7 +126,7 @@ export default function Analytics() {
             <span className="label plain">{visualLabel(info.curriculum)}</span>
           </div>
           <div className="panel-body">
-            {subjectMeans.length ? <BarChart data={subjectMeans} color="#37503a" /> : <p className="empty">No marks for this class.</p>}
+            {subjectMeans.length ? <BarChart data={subjectMeans} color="#047857" /> : <p className="empty">No marks for this class.</p>}
           </div>
         </div>
 

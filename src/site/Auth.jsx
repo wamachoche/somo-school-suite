@@ -127,7 +127,7 @@ export default function Auth({ mode }) {
             bell rings.
           </div>
         </div>
-        <p style={{ fontSize: '0.78rem', color: 'rgba(243,238,226,0.5)', fontFamily: 'var(--mono)' }}>
+        <p style={{ fontSize: '0.78rem', color: 'rgba(244,255,250,0.5)', fontFamily: 'var(--mono)' }}>
           SOMO SCHOOL SUITE · NAIROBI
         </p>
         <div className="circles" />

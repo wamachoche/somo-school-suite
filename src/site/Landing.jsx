@@ -362,7 +362,7 @@ function Pricing() {
               <h3>{plan.name}</h3>
               {plan.featured && <span className="badge-plan">Best value</span>}
             </div>
-            <p style={{ fontSize: '0.83rem', color: plan.featured ? 'rgba(243,238,226,0.7)' : 'var(--muted)' }}>
+            <p style={{ fontSize: '0.83rem', color: plan.featured ? 'rgba(244,255,250,0.7)' : 'var(--muted)' }}>
               {plan.blurb}
             </p>
             <div className="price">
@@ -731,7 +731,7 @@ export default function Landing() {
           <div className="cta-star" />
           <div className="container">
             <div>
-              <span className="label" style={{ color: 'rgba(243,238,226,0.6)' }}>
+              <span className="label" style={{ color: 'rgba(244,255,250,0.6)' }}>
                 Ready when you are
               </span>
               <h2 style={{ marginTop: '0.7rem' }}>

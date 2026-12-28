@@ -109,12 +109,12 @@ export default function Dashboard() {
             </div>
           </div>
           <div className="field" style={{ marginBottom: '0.5rem' }}>
-            <label style={{ color: 'rgba(243,238,226,0.5)' }}>View as (demo)</label>
+            <label style={{ color: 'rgba(244,255,250,0.5)' }}>View as (demo)</label>
             <select
               value={role}
               aria-label="View the demo as a role"
               onChange={(e) => switchRole(e.target.value)}
-              style={{ background: 'rgba(243,238,226,0.08)', color: 'var(--paper)', borderColor: 'rgba(243,238,226,0.35)' }}
+              style={{ background: 'rgba(244,255,250,0.08)', color: 'var(--paper)', borderColor: 'rgba(244,255,250,0.35)' }}
             >
               {ROLE_OPTIONS.map((r) => (
                 <option key={r.id} value={r.id} style={{ color: 'var(--ink)' }}>
@@ -125,12 +125,12 @@ export default function Dashboard() {
           </div>
           {(role === 'student' || role === 'parent') && (
             <div className="field" style={{ marginBottom: '0.5rem' }}>
-              <label style={{ color: 'rgba(243,238,226,0.5)' }}>Learner (demo)</label>
+              <label style={{ color: 'rgba(244,255,250,0.5)' }}>Learner (demo)</label>
               <select
                 value={session?.learnerId || data.learners[0]?.id}
                 aria-label="Choose the learner shown in this demo"
                 onChange={(e) => switchRole(role, e.target.value)}
-                style={{ background: 'rgba(243,238,226,0.08)', color: 'var(--paper)', borderColor: 'rgba(243,238,226,0.35)' }}
+                style={{ background: 'rgba(244,255,250,0.08)', color: 'var(--paper)', borderColor: 'rgba(244,255,250,0.35)' }}
               >
                 {data.learners.map((l) => (
                   <option key={l.id} value={l.id} style={{ color: 'var(--ink)' }}>

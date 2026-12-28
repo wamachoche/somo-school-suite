@@ -21,7 +21,7 @@
   color: var(--paper);
   font-size: 1.35rem;
   padding: 0 0.5rem 1.2rem;
-  border-bottom: 1px solid rgba(243, 238, 226, 0.18);
+  border-bottom: 1px solid rgba(244,255,250, 0.18);
   margin-bottom: 1rem;
 }
 
@@ -39,7 +39,7 @@
 .side-school {
   padding: 0 0.5rem 1rem;
   font-size: 0.72rem;
-  color: rgba(243, 238, 226, 0.55);
+  color: rgba(244,255,250, 0.55);
   font-family: var(--mono);
   letter-spacing: 0.04em;
   line-height: 1.5;
@@ -59,7 +59,7 @@
   padding: 0.6rem 0.65rem;
   border-radius: var(--radius);
   font-size: 0.88rem;
-  color: rgba(243, 238, 226, 0.72);
+  color: rgba(244,255,250, 0.72);
   border-left: 2px solid transparent;
 }
 
@@ -72,12 +72,12 @@
 }
 
 .side-nav a:hover {
-  background: rgba(243, 238, 226, 0.07);
+  background: rgba(244,255,250, 0.07);
   color: var(--paper);
 }
 
 .side-nav a.active {
-  background: rgba(228, 87, 46, 0.16);
+  background: rgba(16,185,129, 0.16);
   color: var(--paper);
   border-left-color: var(--coral);
 }
@@ -88,7 +88,7 @@
 }
 
 .side-foot {
-  border-top: 1px solid rgba(243, 238, 226, 0.18);
+  border-top: 1px solid rgba(244,255,250, 0.18);
   margin-top: 1rem;
   padding-top: 0.9rem;
 }
@@ -112,7 +112,7 @@
 
 .side-user span {
   font-size: 0.7rem;
-  color: rgba(243, 238, 226, 0.55);
+  color: rgba(244,255,250, 0.55);
   text-transform: capitalize;
 }
 
@@ -126,13 +126,13 @@
   font-size: 0.76rem;
   padding: 0.42rem 0.4rem;
   background: transparent;
-  color: rgba(243, 238, 226, 0.8);
-  border-color: rgba(243, 238, 226, 0.35);
+  color: rgba(244,255,250, 0.8);
+  border-color: rgba(244,255,250, 0.35);
 }
 
 .side-actions .btn:hover {
   box-shadow: none;
-  background: rgba(243, 238, 226, 0.1);
+  background: rgba(244,255,250, 0.1);
   transform: none;
 }
 
@@ -184,7 +184,7 @@
   height: 7px;
   border-radius: 50%;
   background: var(--coral);
-  box-shadow: 0 0 0 0 rgba(228, 87, 46, 0.45);
+  box-shadow: 0 0 0 0 rgba(16,185,129, 0.45);
   animation: lc-pulse 2s ease-out infinite;
 }
 
@@ -216,7 +216,7 @@
   flex-direction: column;
   line-height: 1.15;
   padding-left: 0.55rem;
-  border-left: 1.5px solid rgba(23, 21, 15, 0.16);
+  border-left: 1.5px solid rgba(15,42,36, 0.16);
   min-width: 0;
 }
 
@@ -238,9 +238,9 @@
 }
 
 @keyframes lc-pulse {
-  0% { box-shadow: 0 0 0 0 rgba(228, 87, 46, 0.45); }
-  70% { box-shadow: 0 0 0 6px rgba(228, 87, 46, 0); }
-  100% { box-shadow: 0 0 0 0 rgba(228, 87, 46, 0); }
+  0% { box-shadow: 0 0 0 0 rgba(16,185,129, 0.45); }
+  70% { box-shadow: 0 0 0 6px rgba(16,185,129, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(16,185,129, 0); }
 }
 
 @keyframes lc-tick {
@@ -447,7 +447,7 @@ table.table {
 
 .table td {
   padding: 0.65rem 1rem;
-  border-bottom: 1px solid rgba(23, 21, 15, 0.14);
+  border-bottom: 1px solid rgba(15,42,36, 0.14);
   vertical-align: middle;
 }
 
@@ -537,7 +537,7 @@ table.table {
 
 .badge.plain {
   background: var(--paper-2);
-  border-color: rgba(23, 21, 15, 0.35);
+  border-color: rgba(15,42,36, 0.35);
   color: var(--muted);
 }
 
@@ -605,7 +605,7 @@ table.table {
 .modal-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(23, 21, 15, 0.55);
+  background: rgba(15,42,36, 0.55);
   z-index: 100;
   display: flex;
   align-items: center;
@@ -688,7 +688,7 @@ table.table {
 
 .notice-item {
   padding: 0.9rem 1.1rem;
-  border-bottom: 1px solid rgba(23, 21, 15, 0.16);
+  border-bottom: 1px solid rgba(15,42,36, 0.16);
 }
 
 .notice-item:last-child {
@@ -729,7 +729,7 @@ table.table {
   gap: 0.6rem;
   align-items: center;
   padding: 0.45rem 0.8rem;
-  border-bottom: 1px solid rgba(23, 21, 15, 0.14);
+  border-bottom: 1px solid rgba(15,42,36, 0.14);
 }
 
 .mark-row.head {
@@ -766,7 +766,7 @@ tt {
 .table.timetable td {
   padding: 0.5rem 0.6rem;
   font-size: 0.78rem;
-  border-left: 1px solid rgba(23, 21, 15, 0.14);
+  border-left: 1px solid rgba(15,42,36, 0.14);
 }
 
 .table.timetable td {
@@ -824,7 +824,7 @@ tt {
   grid-template-columns: repeat(4, 1fr);
   gap: 0.8rem;
   padding: 1rem 0;
-  border-bottom: 1.5px dashed rgba(23, 21, 15, 0.35);
+  border-bottom: 1.5px dashed rgba(15,42,36, 0.35);
   font-size: 0.82rem;
 }
 
@@ -850,7 +850,7 @@ tt {
 
 .rc-table th,
 .rc-table td {
-  border: 1px solid rgba(23, 21, 15, 0.35);
+  border: 1px solid rgba(15,42,36, 0.35);
   padding: 0.4rem 0.55rem;
   text-align: left;
 }
