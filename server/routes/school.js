@@ -13,7 +13,7 @@ import { requiredText, text } from '../util.js';
 import { cacheGet, cacheSet, cacheInvalidatePrefix } from '../cache.js';
 import { cleanAdmPrefix } from '../../src/lib/rules.js';
 
-const AUDIENCES = ['All', 'Learners & Parents', 'Parents'];
+const AUDIENCES = ['All', 'Learners & Parents', 'Parents', 'Teachers'];
 
 async function myLearners(db, user, links) {
   const ids =

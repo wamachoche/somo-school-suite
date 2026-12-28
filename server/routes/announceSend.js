@@ -35,6 +35,7 @@ export default async function announceSendRoutes(app) {
     ]);
     if (!found.rowCount) notFound();
     const note = found.rows[0];
+    if (note.audience === 'Teachers') bad('That notice is for teachers, so it is not sent to parents.');
     const school = await db.query('select name from schools where id = $1', [schoolId]);
     const schoolName = school.rows[0]?.name || 'School';
 

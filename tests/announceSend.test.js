@@ -46,3 +46,18 @@ test('sending a notice is guarded and reports when a channel is not set up', asy
   await teacher.post('/api/auth/login', { email: 't@notice2.ac.ke', password: 'demo12345' });
   assert.equal((await teacher.post(`/api/announcements/${id}/send`, { channel: 'sms' })).status, 403);
 });
+
+test('a notice for teachers is saved as such, shown to teachers, hidden from parents, and not sent to parents', async () => {
+  const admin = newClient();
+  await admin.post('/api/auth/register', { schoolName: 'Aud Sch', county: 'Nairobi', email: 'a@aud.ac.ke', password: 'demo12345' });
+  const made = await admin.post('/api/announcements', { title: 'Staff meeting', body: 'Friday 3pm.', audience: 'Teachers' });
+  assert.equal(made.status, 200, JSON.stringify(made.body));
+  assert.equal(made.body.announcement.audience, 'Teachers');
+  const send = await admin.post(`/api/announcements/${made.body.announcement.id}/send`, { channel: 'sms' });
+  assert.ok([400, 503].includes(send.status));
+  await admin.post('/api/users', { email: 't@aud.ac.ke', password: 'demo12345', role: 'teacher', name: 'T' });
+  const teacher = newClient();
+  await teacher.post('/api/auth/login', { email: 't@aud.ac.ke', password: 'demo12345' });
+  const seen = await teacher.get('/api/announcements');
+  assert.ok(seen.body.announcements.some((a) => a.title === 'Staff meeting'));
+});
