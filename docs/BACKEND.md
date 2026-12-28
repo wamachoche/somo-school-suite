@@ -135,3 +135,7 @@ notices go only to their audience; and the audit log cannot be edited.
 - Sessions are cleaned when someone signs in. A scheduled delete is better.
 - Backups, monitoring and the import of the demo data are not done.
 - M-Pesa, SMS, attendance and the library need work on top of this API.
+
+## API reference
+
+`docs/openapi.json` lists every endpoint (OpenAPI 3). It is generated from the route files with `npm run docs:api`, and a test fails if it is out of date. Open it in any OpenAPI viewer (for example editor.swagger.io).
