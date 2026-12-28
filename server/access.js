@@ -205,8 +205,8 @@ export function assertInvoiceWrite(user, invoice) {
 // The audience field decides who sees a notice. A name that is not in this
 // table is shown to the admin only, so a new value never leaks by default.
 const AUDIENCES = {
-  admin: ['All', 'Learners & Parents', 'Parents'],
-  teacher: ['All', 'Learners & Parents'],
+  admin: ['All', 'Learners & Parents', 'Parents', 'Teachers'],
+  teacher: ['All', 'Learners & Parents', 'Teachers'],
   student: ['All', 'Learners & Parents'],
   parent: ['All', 'Learners & Parents', 'Parents'],
 };
