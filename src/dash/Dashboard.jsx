@@ -2,32 +2,38 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store.jsx';
 import LiveClock from './LiveClock.jsx';
+import { menuAllows } from '../lib/rules.js';
 
 const NAV = [
-  { to: '/app', label: 'Overview', icon: '01', roles: ['admin', 'teacher', 'student', 'parent'], end: true },
-  { to: '/app/learners', label: 'Learners', icon: '02', roles: ['admin', 'teacher'] },
-  { to: '/app/academics', label: 'Academics', icon: '03', roles: ['admin', 'teacher'] },
-  { to: '/app/reports', label: 'Report cards', icon: '04', roles: ['admin', 'teacher', 'student', 'parent'] },
-  { to: '/app/fees', label: 'Fees', icon: '05', roles: ['admin', 'parent'] },
-  { to: '/app/timetable', label: 'Timetable', icon: '06', roles: ['admin', 'teacher', 'student', 'parent'] },
-  { to: '/app/analytics', label: 'Analytics', icon: '07', roles: ['admin'] },
-  { to: '/app/people', label: 'Staff & notices', icon: '08', roles: ['admin', 'teacher', 'student', 'parent', 'school_admin', 'super_admin', 'head_teacher', 'deputy_principal', 'accountant', 'registrar', 'librarian', 'support_staff'] },
-  { to: '/app/staff', label: 'Staff records', icon: '09', roles: ['admin', 'school_admin', 'super_admin', 'head_teacher', 'deputy_principal', 'registrar'] },
-  { to: '/app/attendance', label: 'Attendance', icon: '10', roles: ['admin', 'school_admin', 'super_admin', 'head_teacher', 'deputy_principal', 'teacher', 'registrar', 'support_staff', 'student', 'parent'] },
-  { to: '/app/users', label: 'Users', icon: '11', roles: ['admin', 'school_admin', 'super_admin'] },
-  { to: '/app/assistant', label: 'AI assistant', icon: '12', roles: ['admin', 'teacher', 'student', 'parent', 'school_admin', 'super_admin', 'head_teacher', 'deputy_principal', 'accountant', 'registrar', 'librarian', 'support_staff'] },
-  { to: '/app/files', label: 'Files', icon: '13', roles: ['admin', 'school_admin', 'super_admin'] },
-  { to: '/app/library', label: 'Library', icon: '14', roles: ['admin', 'school_admin', 'super_admin', 'librarian', 'teacher', 'student'] },
-  { to: '/app/inventory', label: 'Inventory', icon: '15', roles: ['admin', 'school_admin', 'super_admin', 'accountant', 'support_staff'] },
-  { to: '/app/transport', label: 'Transport', icon: '16', roles: ['admin', 'school_admin', 'super_admin', 'support_staff', 'parent', 'student'] },
-  { to: '/app/boarding', label: 'Boarding', icon: '17', roles: ['admin', 'school_admin', 'super_admin', 'support_staff', 'parent', 'student'] },
-  { to: '/app/meals', label: 'Meals', icon: '18', roles: ['admin', 'school_admin', 'super_admin', 'support_staff', 'parent', 'student'] },
-  { to: '/app/medical', label: 'Medical', icon: '19', roles: ['admin', 'school_admin', 'super_admin', 'teacher', 'support_staff', 'parent'] },
-  { to: '/app/discipline', label: 'Discipline', icon: '20', roles: ['admin', 'school_admin', 'super_admin', 'head_teacher', 'deputy_principal', 'teacher'] },
-  { to: '/app/console', label: 'Console', icon: '21', roles: ['super_admin'] },
-  { to: '/app/payments', label: 'Payments', icon: '22', roles: ['admin', 'school_admin', 'super_admin', 'accountant'] },
-  { to: '/app/sms', label: 'SMS', icon: '23', roles: ['admin', 'school_admin', 'super_admin'] },
+  { key: 'overview', area: 'overview', to: '/app', label: 'Overview', icon: '01', end: true },
+  { key: 'learners', area: 'learners', to: '/app/learners', label: 'Learners', icon: '02' },
+  { key: 'academics', area: 'academics', to: '/app/academics', label: 'Academics', icon: '03' },
+  { key: 'reports', area: 'reports', to: '/app/reports', label: 'Report cards', icon: '04' },
+  { key: 'fees', area: 'fees', to: '/app/fees', label: 'Fees', icon: '05' },
+  { key: 'timetable', area: 'timetable', to: '/app/timetable', label: 'Timetable', icon: '06' },
+  { key: 'analytics', area: 'analytics', to: '/app/analytics', label: 'Analytics', icon: '07' },
+  { key: 'notices', area: 'people', to: '/app/people', label: 'Staff & notices', icon: '08' },
+  { key: 'staff', area: 'staff', to: '/app/staff', label: 'Staff records', icon: '09' },
+  { key: 'attendance', area: 'attendance', to: '/app/attendance', label: 'Attendance', icon: '10' },
+  { key: 'users', area: 'settings', to: '/app/users', label: 'Users', icon: '11' },
+  { key: 'assistant', area: 'overview', to: '/app/assistant', label: 'AI assistant', icon: '12' },
+  { key: 'files', area: 'settings', to: '/app/files', label: 'Files', icon: '13' },
+  { key: 'library', area: 'library', to: '/app/library', label: 'Library', icon: '14' },
+  { key: 'inventory', area: 'inventory', to: '/app/inventory', label: 'Inventory', icon: '15' },
+  { key: 'transport', area: 'transport', to: '/app/transport', label: 'Transport', icon: '16' },
+  { key: 'boarding', area: 'boarding', to: '/app/boarding', label: 'Boarding', icon: '17' },
+  { key: 'meals', area: 'meals', to: '/app/meals', label: 'Meals', icon: '18' },
+  { key: 'medical', area: 'medical', to: '/app/medical', label: 'Medical', icon: '19' },
+  { key: 'discipline', area: 'discipline', to: '/app/discipline', label: 'Discipline', icon: '20' },
+  { key: 'console', area: 'console', to: '/app/console', label: 'Console', icon: '21' },
+  { key: 'payments', area: 'payments', to: '/app/payments', label: 'Payments', icon: '22' },
+  { key: 'sms', area: 'sms', to: '/app/sms', label: 'SMS', icon: '23' },
 ];
+
+const allowedItems = (role) =>
+  NAV.filter((n) => menuAllows(role, n.key, n.area)).map((n) =>
+    n.key === 'notices' && (role === 'parent' || role === 'student') ? { ...n, label: 'Notices' } : n
+  );
 
 const ROLE_OPTIONS = [
   { id: 'admin', label: 'School admin' },
@@ -49,7 +55,7 @@ export default function Dashboard() {
   const location = useLocation();
 
   const role = session?.role || 'admin';
-  const items = NAV.filter((n) => n.roles.includes(role));
+  const items = allowedItems(role);
   const current = [...NAV].reverse().find((n) => n.to === location.pathname) || NAV[0];
 
   const switchRole = (nextRole, learnerId) => {
@@ -61,7 +67,7 @@ export default function Dashboard() {
           ? learnerId || session?.learnerId || data.learners[0]?.id
           : null,
     });
-    if (!NAV.find((n) => n.to === location.pathname)?.roles.includes(nextRole)) {
+    if (!allowedItems(nextRole).some((n) => n.to === location.pathname)) {
       navigate('/app');
     }
   };

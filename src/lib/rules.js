@@ -56,7 +56,37 @@ export const PERMISSIONS = {
   events: [...ALL_STAFF, 'student', 'parent'],
   documents: [...MANAGERS, ...LEADERS, 'registrar'],
   alumni: MANAGERS,
+  console: ['super_admin'],
+  payments: [...MANAGERS, 'accountant'],
+  sms: MANAGERS,
 };
+
+// The sidebar each role sees: only what that person needs for their work.
+// A menu entry also needs the role to be allowed into its area (see PERMISSIONS),
+// so a link never leads to a "no access" page.
+const EVERYTHING = [
+  'overview', 'learners', 'academics', 'reports', 'fees', 'timetable', 'analytics', 'notices',
+  'staff', 'attendance', 'users', 'assistant', 'files', 'library', 'inventory', 'transport',
+  'boarding', 'meals', 'medical', 'discipline', 'payments', 'sms',
+];
+export const ROLE_MENU = {
+  super_admin: [...EVERYTHING, 'console'],
+  school_admin: EVERYTHING,
+  admin: EVERYTHING,
+  head_teacher: ['overview', 'learners', 'academics', 'reports', 'timetable', 'analytics', 'attendance', 'staff', 'notices', 'discipline', 'medical', 'assistant'],
+  deputy_principal: ['overview', 'learners', 'academics', 'reports', 'timetable', 'analytics', 'attendance', 'staff', 'notices', 'discipline', 'medical', 'assistant'],
+  teacher: ['overview', 'learners', 'academics', 'reports', 'timetable', 'attendance', 'notices', 'library', 'discipline', 'assistant'],
+  accountant: ['overview', 'fees', 'payments', 'analytics', 'notices'],
+  registrar: ['overview', 'learners', 'academics', 'reports', 'timetable', 'attendance', 'staff', 'notices'],
+  librarian: ['overview', 'library', 'timetable', 'notices'],
+  support_staff: ['overview', 'attendance', 'timetable', 'transport', 'boarding', 'meals', 'notices'],
+  parent: ['overview', 'reports', 'fees', 'attendance', 'timetable', 'notices', 'transport', 'meals'],
+  student: ['overview', 'reports', 'timetable', 'attendance', 'notices', 'library', 'meals'],
+};
+
+export function menuAllows(role, key, area) {
+  return (ROLE_MENU[role] || []).includes(key) && can(role, area);
+}
 
 export function can(role, area) {
   const allowed = PERMISSIONS[area];
