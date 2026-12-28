@@ -616,7 +616,55 @@ body.mo-entering .site-footer {
 
 /* Inside the workspace, pages simply fade in. */
 html.motion .page {
-  animation: moFade 0.4s ease backwards;
+  animation: moFlowIn 0.55s var(--ease) backwards;
+}
+
+html.motion .page > * {
+  animation: moFlowIn 0.6s var(--ease) backwards;
+}
+html.motion .page > *:nth-child(1) { animation-delay: 0.04s; }
+html.motion .page > *:nth-child(2) { animation-delay: 0.1s; }
+html.motion .page > *:nth-child(3) { animation-delay: 0.16s; }
+html.motion .page > *:nth-child(4) { animation-delay: 0.22s; }
+html.motion .page > *:nth-child(5) { animation-delay: 0.28s; }
+html.motion .page > *:nth-child(n + 6) { animation-delay: 0.34s; }
+
+@keyframes moFlowIn {
+  from {
+    opacity: 0;
+    translate: 28px 0;
+  }
+}
+
+/* The page that is leaving slides away first. */
+html.motion body.mo-leaving .page {
+  opacity: 0;
+  translate: -22px 0;
+  transition: opacity 0.16s ease, translate 0.17s ease;
+}
+
+/* A bar that sweeps across the top when a workspace page changes. */
+.mo-flow {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  z-index: 8500;
+  pointer-events: none;
+  background: linear-gradient(90deg, var(--coral), var(--gold));
+  transform: scaleX(0);
+  transform-origin: left;
+  opacity: 0;
+}
+.mo-flow.go {
+  animation: moFlowBar 0.9s var(--ease) both;
+}
+@keyframes moFlowBar {
+  0% { transform: scaleX(0); transform-origin: left; opacity: 1; }
+  55% { transform: scaleX(1); transform-origin: left; opacity: 1; }
+  56% { transform: scaleX(1); transform-origin: right; opacity: 1; }
+  100% { transform: scaleX(0); transform-origin: right; opacity: 1; }
 }
 
 /* ============ 6. media showcase: the photo viewer ============ */
@@ -836,6 +884,7 @@ html.motion .mo-lb-thumb:hover {
 
 @media print {
   .mo-bar,
+  .mo-flow,
   .mo-top,
   .mo-curtain,
   .mo-cursor,
