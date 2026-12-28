@@ -4,8 +4,8 @@
   "description": "School management for Kenyan schools.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#17150f",
-  "theme_color": "#17150f",
+  "background_color": "#0f2a24",
+  "theme_color": "#0f2a24",
   "icons": [
     { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml" }
   ]

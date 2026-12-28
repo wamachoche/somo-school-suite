@@ -262,11 +262,11 @@ html.motion .g-tile > img {
 
 @keyframes moPulse {
   0% {
-    box-shadow: 0 0 0 0 rgba(228, 87, 46, 0.55);
+    box-shadow: 0 0 0 0 rgba(16,185,129, 0.55);
   }
   70%,
   100% {
-    box-shadow: 0 0 0 9px rgba(228, 87, 46, 0);
+    box-shadow: 0 0 0 9px rgba(16,185,129, 0);
   }
 }
 
@@ -376,7 +376,7 @@ html.motion.mo-viewing .mo-cursor-label {
 
 .mo-cursor[data-state='link'] {
   border-color: var(--coral);
-  background-color: rgba(228, 87, 46, 0.14);
+  background-color: rgba(16,185,129, 0.14);
 }
 
 .mo-cursor[data-state='view'] {
@@ -408,8 +408,8 @@ html.motion .preview-card:hover,
 html.motion .path-card:hover {
   background-image: radial-gradient(
     circle 170px at var(--mx, 50%) var(--my, 50%),
-    rgba(223, 168, 58, 0.24),
-    rgba(223, 168, 58, 0) 70%
+    rgba(253,224,71, 0.24),
+    rgba(253,224,71, 0) 70%
   );
 }
 
@@ -692,7 +692,7 @@ html.motion .mo-lb {
 .mo-lb-bg {
   position: absolute;
   inset: 0;
-  background: rgba(23, 21, 15, 0.94);
+  background: rgba(15,42,36, 0.94);
   backdrop-filter: blur(6px);
 }
 
@@ -814,7 +814,7 @@ html.motion .mo-lb {
   width: 64px;
   height: 44px;
   padding: 0;
-  border: 2px solid rgba(243, 238, 226, 0.4);
+  border: 2px solid rgba(244,255,250, 0.4);
   background: var(--ink);
   opacity: 0.6;
   overflow: hidden;

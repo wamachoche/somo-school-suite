@@ -132,7 +132,7 @@ export function Avatar({ name, small }) {
 
 // --- charts (plain SVG, no library) ---
 
-export function BarChart({ data, height = 190, color = '#37503a' }) {
+export function BarChart({ data, height = 190, color = '#047857' }) {
   const max = Math.max(...data.map((d) => d.value), 1);
   const w = 460;
   const h = height - 36;
@@ -140,20 +140,20 @@ export function BarChart({ data, height = 190, color = '#37503a' }) {
   return (
     <svg viewBox={`0 0 ${w} ${height}`} className="chart" role="img" aria-label="Bar chart">
       {[0.25, 0.5, 0.75, 1].map((t) => (
-        <line key={t} x1="0" x2={w} y1={h - h * t + 6} y2={h - h * t + 6} stroke="rgba(23,21,15,0.12)" strokeDasharray="3 4" />
+        <line key={t} x1="0" x2={w} y1={h - h * t + 6} y2={h - h * t + 6} stroke="rgba(15,42,36,0.12)" strokeDasharray="3 4" />
       ))}
-      <line x1="0" x2={w} y1={h + 6} y2={h + 6} stroke="#17150f" strokeWidth="1.5" />
+      <line x1="0" x2={w} y1={h + 6} y2={h + 6} stroke="#0f2a24" strokeWidth="1.5" />
       {data.map((d, i) => {
         const bh = Math.max(2, (d.value / max) * (h - 16));
         const y = h + 6 - bh;
         const x = i * bw + bw * 0.22;
         return (
           <g key={d.label}>
-            <rect x={x} y={y} width={bw * 0.56} height={bh} fill={d.color || color} stroke="#17150f" strokeWidth="1.2" />
-            <text x={i * bw + bw / 2} y={height - 10} textAnchor="middle" fontSize="9" fontFamily="JetBrains Mono, monospace" fill="#6d6655">
+            <rect x={x} y={y} width={bw * 0.56} height={bh} fill={d.color || color} stroke="#0f2a24" strokeWidth="1.2" />
+            <text x={i * bw + bw / 2} y={height - 10} textAnchor="middle" fontSize="9" fontFamily="JetBrains Mono, monospace" fill="#4e6b62">
               {d.label}
             </text>
-            <text x={i * bw + bw / 2} y={Math.max(10, y - 5)} textAnchor="middle" fontSize="9" fontWeight="600" fill="#17150f">
+            <text x={i * bw + bw / 2} y={Math.max(10, y - 5)} textAnchor="middle" fontSize="9" fontWeight="600" fill="#0f2a24">
               {d.display || d.value}
             </text>
           </g>
@@ -175,16 +175,16 @@ export function TrendLine({ points, labels, max = 100, height = 170 }) {
   const area = `${padX},${base} ${line} ${padX + stepX * (points.length - 1)},${base}`;
   return (
     <svg viewBox={`0 0 ${w} ${height}`} className="chart" role="img" aria-label="Trend chart">
-      <line x1="0" x2={w} y1={base} y2={base} stroke="#17150f" strokeWidth="1.5" />
-      <polygon points={area} fill="rgba(228,87,46,0.14)" />
-      <polyline points={line} fill="none" stroke="#e4572e" strokeWidth="2.4" />
+      <line x1="0" x2={w} y1={base} y2={base} stroke="#0f2a24" strokeWidth="1.5" />
+      <polygon points={area} fill="rgba(16,185,129,0.14)" />
+      <polyline points={line} fill="none" stroke="#10b981" strokeWidth="2.4" />
       {coords.map(([x, y], i) => (
         <g key={i}>
-          <circle cx={x} cy={y} r="4" fill="#f3eee2" stroke="#17150f" strokeWidth="1.6" />
-          <text x={x} y={y - 9} textAnchor="middle" fontSize="9" fontWeight="600" fill="#17150f">
+          <circle cx={x} cy={y} r="4" fill="#f4fffa" stroke="#0f2a24" strokeWidth="1.6" />
+          <text x={x} y={y - 9} textAnchor="middle" fontSize="9" fontWeight="600" fill="#0f2a24">
             {points[i]}
           </text>
-          <text x={x} y={height - 7} textAnchor="middle" fontSize="9" fontFamily="JetBrains Mono, monospace" fill="#6d6655">
+          <text x={x} y={height - 7} textAnchor="middle" fontSize="9" fontFamily="JetBrains Mono, monospace" fill="#4e6b62">
             {labels[i]}
           </text>
         </g>
@@ -193,13 +193,13 @@ export function TrendLine({ points, labels, max = 100, height = 170 }) {
   );
 }
 
-export function Donut({ value, label, size = 150, color = '#e4572e' }) {
+export function Donut({ value, label, size = 150, color = '#10b981' }) {
   const r = 54;
   const c = 2 * Math.PI * r;
   return (
     <div style={{ position: 'relative', width: size, height: size }}>
       <svg width={size} height={size} viewBox="0 0 140 140">
-        <circle cx="70" cy="70" r={r} fill="none" stroke="#e8e0cd" strokeWidth="14" />
+        <circle cx="70" cy="70" r={r} fill="none" stroke="#d8f3e6" strokeWidth="14" />
         <circle
           cx="70"
           cy="70"

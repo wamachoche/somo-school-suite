@@ -64,7 +64,7 @@
   .scrim {
     position: fixed;
     inset: 0;
-    background: rgba(23, 21, 15, 0.4);
+    background: rgba(15,42,36, 0.4);
     z-index: 50;
   }
 }
@@ -121,7 +121,7 @@
   .calc-out {
     border-left: 0;
     padding-left: 0;
-    border-top: 1.5px dashed rgba(243, 238, 226, 0.4);
+    border-top: 1.5px dashed rgba(244,255,250, 0.4);
     padding-top: 1rem;
   }
   .cta-band .container {
@@ -321,7 +321,7 @@
     min-width: 0;
     height: auto;
     border: 0;
-    border-top: 1px dashed rgba(23, 21, 15, 0.2);
+    border-top: 1px dashed rgba(15,42,36, 0.2);
     padding: 0.4rem 0.75rem;
   }
   table.table.timetable tr td:first-child {
@@ -484,7 +484,7 @@
     min-width: 0;
     height: auto;
     border: 0;
-    border-top: 1px dashed rgba(23, 21, 15, 0.2);
+    border-top: 1px dashed rgba(15,42,36, 0.2);
     padding: 0.45rem 0.9rem;
   }
 }
