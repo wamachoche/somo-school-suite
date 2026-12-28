@@ -1,0 +1,113 @@
+/* ---------- floating WhatsApp help button ---------- */
+.whatsapp-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  color: #fff;
+  background: #25d366;
+  box-shadow: 0 8px 20px -6px rgba(23, 21, 15, 0.45), 0 2px 6px rgba(23, 21, 15, 0.2);
+  text-decoration: none;
+  transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+  animation: whatsapp-in 0.35s ease both;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.whatsapp-fab:hover {
+  transform: scale(1.08);
+  background: #1fbe5b;
+  box-shadow: 0 12px 26px -6px rgba(23, 21, 15, 0.5), 0 3px 8px rgba(23, 21, 15, 0.22);
+}
+
+.whatsapp-fab:active {
+  transform: scale(0.97);
+}
+
+.whatsapp-fab:focus-visible {
+  outline: 3px solid var(--ink, #17241f);
+  outline-offset: 3px;
+}
+
+.whatsapp-fab-icon {
+  display: inline-flex;
+  line-height: 0;
+}
+
+/* Tooltip. It sits to the left of the button and never takes clicks. */
+.whatsapp-fab-tip {
+  position: absolute;
+  right: calc(100% + 12px);
+  top: 50%;
+  transform: translateY(-50%) translateX(6px);
+  padding: 0.4rem 0.7rem;
+  border-radius: 8px;
+  background: var(--ink, #17241f);
+  color: var(--paper, #f4fffa);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.6);
+}
+
+.whatsapp-fab:hover .whatsapp-fab-tip,
+.whatsapp-fab:focus-visible .whatsapp-fab-tip {
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+/* Keep the toast stack clear of the button. */
+.toast-stack {
+  bottom: calc(24px + 56px + 14px);
+}
+
+@keyframes whatsapp-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .whatsapp-fab,
+  .whatsapp-fab-tip {
+    animation: none;
+    transition: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .whatsapp-fab {
+    right: calc(16px + env(safe-area-inset-right, 0px));
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: 52px;
+    height: 52px;
+  }
+
+  .whatsapp-fab-tip {
+    /* On small screens the tap itself shows the label, so skip the tip. */
+    display: none;
+  }
+
+  .toast-stack {
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px) + 52px + 12px);
+  }
+}
+
+@media print {
+  .whatsapp-fab {
+    display: none !important;
+  }
+}

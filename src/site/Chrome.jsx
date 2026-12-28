@@ -5,10 +5,17 @@ import { ThemeToggle } from '../lib/ui.jsx';
 export const CONTACT_EMAIL = 'hello@somo.school';
 // Support phone. Shown as 0785 471 797, dialled in Kenya.
 export const CONTACT_PHONE = '0785471797';
-// WhatsApp needs the country code, no plus sign and no spaces.
-export const CONTACT_WHATSAPP = '254785471797';
+// WhatsApp needs the country code, no plus sign and no spaces. Set
+// VITE_WHATSAPP_NUMBER to change it; digits only.
+export const CONTACT_WHATSAPP = String(
+  import.meta.env.VITE_WHATSAPP_NUMBER || '254785471797',
+).replace(/\D/g, '');
 
-export function whatsappHref(text = 'Hello Somo, I would like to ask about the school suite.') {
+// First message in every new chat. Change it here only.
+export const WHATSAPP_MESSAGE =
+  'Hello Somo School Suite team. I would like to make an enquiry about your school management system.';
+
+export function whatsappHref(text = WHATSAPP_MESSAGE) {
   return `https://wa.me/${CONTACT_WHATSAPP}?text=${encodeURIComponent(text)}`;
 }
 

@@ -10,6 +10,7 @@ import './styles.css';
 import './styles/extras.css';
 import './styles/motion.css';
 import './styles/theme.css';
+import './styles/whatsapp.css';
 
 // Motion starts before the first draw so the opening animations play once.
 startMotion();

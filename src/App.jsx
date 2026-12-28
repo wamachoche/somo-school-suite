@@ -11,6 +11,7 @@ import Dashboard from './dash/Dashboard.jsx';
 import { useStore } from './lib/store.jsx';
 import { can } from './lib/rules.js';
 import { routeChanged } from './lib/motion.js';
+import FloatingWhatsApp from './lib/FloatingWhatsApp.jsx';
 
 // Each dashboard page loads on its own. The first visit stays small.
 const Overview = lazy(() => import('./dash/Overview.jsx'));
@@ -130,6 +131,7 @@ export default function App() {
   return (
     <ErrorBoundary>
       <MotionRoot />
+      <FloatingWhatsApp />
       <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/" element={<Landing />} />
