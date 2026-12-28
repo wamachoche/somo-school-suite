@@ -20,6 +20,161 @@
     }
   },
   "paths": {
+    "/api/access/mine": {
+      "get": {
+        "tags": [
+          "access"
+        ],
+        "summary": "GET /api/access/mine",
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed for this role"
+          }
+        }
+      }
+    },
+    "/api/access/people": {
+      "get": {
+        "tags": [
+          "access"
+        ],
+        "summary": "GET /api/access/people",
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed for this role"
+          }
+        }
+      }
+    },
+    "/api/access/request": {
+      "post": {
+        "tags": [
+          "access"
+        ],
+        "summary": "POST /api/access/request",
+        "security": [
+          {
+            "cookie": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed for this role"
+          }
+        }
+      }
+    },
+    "/api/access/requests": {
+      "get": {
+        "tags": [
+          "access"
+        ],
+        "summary": "GET /api/access/requests",
+        "security": [
+          {
+            "cookie": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed for this role"
+          }
+        }
+      }
+    },
+    "/api/access/{userId}/{area}": {
+      "put": {
+        "tags": [
+          "access"
+        ],
+        "summary": "PUT /api/access/{userId}/{area}",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "area",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "security": [
+          {
+            "cookie": [],
+            "csrf": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "401": {
+            "description": "Not signed in"
+          },
+          "403": {
+            "description": "Not allowed for this role"
+          }
+        }
+      }
+    },
     "/api/ai/chat": {
       "post": {
         "tags": [

@@ -4,7 +4,8 @@ import {
   CLASSES, TERMS, classById, money, cbeGrade, gradeOf, CBE_LABEL,
 } from '../lib/seed.js';
 import { PageHead, StatCard, GradeBadge, Avatar, BarChart, Donut, Empty, NoLearner } from './ui.jsx';
-import { activeTerm, greeting } from '../lib/rules.js';
+import { activeTerm, greeting, can } from '../lib/rules.js';
+import { allowedItems } from './Dashboard.jsx';
 
 function schoolMean(learners, data, term) {
   const vals = learners
@@ -15,7 +16,7 @@ function schoolMean(learners, data, term) {
 }
 
 export default function Overview() {
-  const { data, session, learnersFor } = useStore();
+  const { data, session, learnersFor, grantedAreas } = useStore();
   const role = session?.role || 'admin';
   const mine = role === 'student' || role === 'parent'
     ? data.learners.find((l) => l.id === session?.learnerId) || data.learners[0]
@@ -26,6 +27,10 @@ export default function Overview() {
   }
 
   const learners = learnersFor(role);
+  // Each role sees the parts of the school that are theirs, and nothing else.
+  const showFees = can(role, 'fees');
+  const showAcademic = can(role, 'academics');
+  const quickLinks = allowedItems(role, grantedAreas).filter((n) => n.to !== '/app');
   const term = activeTerm(data.school.term);
   const mean = schoolMean(learners, data, term);
   // Compare with the real Term 1 marks, not a made-up copy.
@@ -56,37 +61,58 @@ export default function Overview() {
       <PageHead
         eyebrow={`${data.school.term} · live dashboard`}
         title={`${greeting()}, ${data.school.name.split(' ')[0]}.`}
-        sub="Here is the school at a glance: performance, money and the notices that need a reminder."
+        sub={showAcademic && showFees
+          ? 'Here is the school at a glance: performance, money and the notices that need a reminder.'
+          : showAcademic
+            ? (role === 'teacher' ? 'Your classes at a glance, and the notices for you.' : 'Learners and performance at a glance, with the notices for you.')
+            : showFees
+              ? 'Fees and payments at a glance, with the notices for you.'
+              : 'Your workspace and the notices for you.'}
         actions={
           <>
-            <Link to="/app/academics" className="btn btn-sm">Enter marks</Link>
-            <Link to="/app/reports" className="btn btn-ink btn-sm">Print reports</Link>
+            {showAcademic && <Link to="/app/academics" className="btn btn-sm">Enter marks</Link>}
+            {showAcademic && <Link to="/app/reports" className="btn btn-ink btn-sm">Print reports</Link>}
+            {!showAcademic && showFees && <Link to="/app/fees" className="btn btn-ink btn-sm">Open fees</Link>}
           </>
         }
       />
 
       {role === 'teacher' && (
         <div className="role-banner">
-          <b>Teacher view.</b> You can enter marks for any class and print report
-          cards. Learner records are read-only.
+          <b>Teacher view.</b> You see the classes you are assigned to. You can enter
+          marks and print report cards for them. Ask the school admin if a class is
+          missing.
         </div>
       )}
 
       <div className="kpi-grid">
-        <StatCard label="Learners" value={learners.length} delta={`${girls} girls · ${boys} boys`} icon="02" />
-        <StatCard
-          label="School mean"
-          value={mean === null ? '–' : `${mean}/100`}
-          delta={mean !== null && prevMean !== null ? `${mean >= prevMean ? '+' : ''}${mean - prevMean} vs Term 1` : `${term} marks`}
-          down={mean !== null && prevMean !== null && mean < prevMean}
-          icon="03"
-        />
-        <StatCard label="Fees collected" value={`${rate}%`} delta={`${money(paid)} received`} icon="05" />
-        <StatCard label="Outstanding" value={money(outstanding)} delta="Across all invoices" down icon="!" />
+        {showAcademic && <StatCard label={role === 'teacher' ? 'Your learners' : 'Learners'} value={learners.length} delta={`${girls} girls · ${boys} boys`} icon="02" />}
+        {showAcademic && (
+          <StatCard
+            label={role === 'teacher' ? 'Your classes mean' : 'School mean'}
+            value={mean === null ? '–' : `${mean}/100`}
+            delta={mean !== null && prevMean !== null ? `${mean >= prevMean ? '+' : ''}${mean - prevMean} vs Term 1` : `${term} marks`}
+            down={mean !== null && prevMean !== null && mean < prevMean}
+            icon="03"
+          />
+        )}
+        {showFees && <StatCard label="Fees collected" value={`${rate}%`} delta={`${money(paid)} received`} icon="05" />}
+        {showFees && <StatCard label="Outstanding" value={money(outstanding)} delta="Across all invoices" down icon="!" />}
       </div>
 
-      <div className="grid-2">
+      {!showAcademic && !showFees && (
         <div className="panel">
+          <div className="panel-head"><h3>Your workspace</h3></div>
+          <div className="panel-body row" style={{ flexWrap: 'wrap', gap: '0.6rem' }}>
+            {quickLinks.map((n) => (
+              <Link key={n.to} to={n.to} className="btn btn-sm">{n.label}</Link>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="grid-2">
+        {showAcademic && <div className="panel">
           <div className="panel-head">
             <h3>Mean score by class</h3>
             <span className="label plain">{term} · out of 100</span>
@@ -97,9 +123,9 @@ export default function Overview() {
               Marks below 50 need a subject review before the end-term exam.
             </p>
           </div>
-        </div>
+        </div>}
 
-        <div className="panel">
+        {showFees && <div className="panel">
           <div className="panel-head">
             <h3>Fee collection</h3>
             <Link to="/app/fees" className="label plain">Open fees →</Link>
@@ -126,11 +152,11 @@ export default function Overview() {
               Record a payment
             </Link>
           </div>
-        </div>
+        </div>}
       </div>
 
       <div className="grid-2even">
-        <div className="panel">
+        {showAcademic && <div className="panel">
           <div className="panel-head">
             <h3>Top learners · {term}</h3>
             <Link to="/app/learners" className="label plain">All learners →</Link>
@@ -168,15 +194,15 @@ export default function Overview() {
               <Empty>No marks entered yet. Open Academics to start.</Empty>
             )}
           </div>
-        </div>
+        </div>}
 
         <div className="panel">
           <div className="panel-head">
             <h3>Notices</h3>
-            <Link to="/app/people" className="label plain">Manage →</Link>
+            <Link to="/app/people" className="label plain">{role === 'admin' || role === 'school_admin' || role === 'super_admin' ? 'Manage →' : 'All notices →'}</Link>
           </div>
           <div className="notice-list">
-            {data.announcements.slice(0, 3).map((a) => (
+            {data.announcements.filter((a) => a.audience !== 'Parents').slice(0, 3).map((a) => (
               <div className="notice-item" key={a.id}>
                 <b>{a.title}</b>
                 <p>{a.body}</p>

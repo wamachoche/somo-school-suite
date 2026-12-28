@@ -9,11 +9,12 @@ import ResetPassword from './site/ResetPassword.jsx';
 import VerifyEmail from './site/VerifyEmail.jsx';
 import Dashboard from './dash/Dashboard.jsx';
 import { useStore } from './lib/store.jsx';
-import { can } from './lib/rules.js';
+import { can, REQUESTABLE_AREAS } from './lib/rules.js';
 import { routeChanged } from './lib/motion.js';
 import FloatingWhatsApp from './lib/FloatingWhatsApp.jsx';
 
 // Each dashboard page loads on its own. The first visit stays small.
+const Access = lazy(() => import('./dash/Access.jsx'));
 const Overview = lazy(() => import('./dash/Overview.jsx'));
 const Learners = lazy(() => import('./dash/Learners.jsx'));
 const Academics = lazy(() => import('./dash/Academics.jsx'));
@@ -72,12 +73,13 @@ class ErrorBoundary extends Component {
 }
 
 function RequireRole({ area, children }) {
-  const { session, authChecked, schoolReady } = useStore();
+  const { session, authChecked, schoolReady, grantedAreas } = useStore();
   if (!authChecked) return <Loading />;
   if (!session) return <Navigate to="/login" replace />;
   // Wait for the real school before the dashboard draws anything.
   if (!session.demo && !schoolReady) return <Loading />;
-  if (!can(session.role, area)) return <NoAccess area={area} />;
+  const extra = !!REQUESTABLE_AREAS[area] && grantedAreas.includes(area);
+  if (!can(session.role, area) && !extra) return <NoAccess area={area} />;
   return children;
 }
 
@@ -174,6 +176,7 @@ export default function App() {
             <Route path="discipline" element={<RequireRole area="discipline"><Discipline /></RequireRole>} />
             <Route path="console" element={<RequireRole area="console"><SuperAdmin /></RequireRole>} />
             <Route path="payments" element={<RequireRole area="payments"><Payments /></RequireRole>} />
+            <Route path="access" element={<RequireRole area="access"><Access /></RequireRole>} />
             <Route path="sms" element={<RequireRole area="sms"><SMS /></RequireRole>} />
           </Route>
           <Route path="*" element={<NotFound />} />

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../lib/store.jsx';
 import LiveClock from './LiveClock.jsx';
-import { menuAllows } from '../lib/rules.js';
+import { menuAllows, REQUESTABLE_AREAS } from '../lib/rules.js';
 import { ThemeToggle, useConfirm } from '../lib/ui.jsx';
 
 const NAV = [
@@ -29,10 +29,11 @@ const NAV = [
   { key: 'console', area: 'console', to: '/app/console', label: 'Console', icon: '21' },
   { key: 'payments', area: 'payments', to: '/app/payments', label: 'Payments', icon: '22' },
   { key: 'sms', area: 'sms', to: '/app/sms', label: 'SMS', icon: '23' },
+  { key: 'access', area: 'access', to: '/app/access', label: 'Access', icon: '24' },
 ];
 
-const allowedItems = (role) =>
-  NAV.filter((n) => menuAllows(role, n.key, n.area)).map((n) =>
+export const allowedItems = (role, granted = []) =>
+  NAV.filter((n) => menuAllows(role, n.key, n.area) || (granted.includes(n.area) && !!REQUESTABLE_AREAS[n.area])).map((n) =>
     n.key === 'notices' && (role === 'parent' || role === 'student') ? { ...n, label: 'Notices' } : n
   );
 
@@ -50,14 +51,14 @@ const ROLE_OPTIONS = [
 ];
 
 export default function Dashboard() {
-  const { data, session, signIn, signOut, resetDemo } = useStore();
+  const { data, session, signIn, signOut, resetDemo, grantedAreas } = useStore();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const confirm = useConfirm();
 
   const role = session?.role || 'admin';
-  const items = allowedItems(role);
+  const items = allowedItems(role, grantedAreas);
   const current = [...NAV].reverse().find((n) => n.to === location.pathname) || NAV[0];
 
   const switchRole = (nextRole, learnerId) => {
@@ -69,7 +70,7 @@ export default function Dashboard() {
           ? learnerId || session?.learnerId || data.learners[0]?.id
           : null,
     });
-    if (!allowedItems(nextRole).some((n) => n.to === location.pathname)) {
+    if (!allowedItems(nextRole, []).some((n) => n.to === location.pathname)) {
       navigate('/app');
     }
   };

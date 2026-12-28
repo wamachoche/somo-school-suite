@@ -31,6 +31,7 @@ export function StoreProvider({ children }) {
   const [session, setSession] = useState(null);
   const [authChecked, setAuthChecked] = useState(false);
   const [schoolReady, setSchoolReady] = useState(false);
+  const [grantedAreas, setGrantedAreas] = useState([]);
   const mapsRef = useRef({});
 
   // Restore the session from the cookie on first load. Skip the request
@@ -76,6 +77,7 @@ export function StoreProvider({ children }) {
     if (!user || user.demo) return;
     try {
       const boot = await apiRequest('/api/bootstrap');
+      setGrantedAreas(Array.isArray(boot.user?.extraAreas) ? boot.user.extraAreas : []);
       // The school's own grade boundaries, if it set any. Built-in ones apply on failure.
       try {
         setGradeScales((await apiRequest('/api/grading')).scales);
@@ -272,6 +274,7 @@ export function StoreProvider({ children }) {
       session,
       authChecked,
       schoolReady,
+      grantedAreas,
       loading: false,
       learnersFor,
       // session

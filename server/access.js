@@ -63,7 +63,7 @@ export function assertSignedIn(user) {
 // Use this for the page-level check, for example 'learners' or 'fees'.
 export function assertArea(user, area) {
   assertSignedIn(user);
-  if (!can(user.role, area)) {
+  if (!can(user.role, area) && !(Array.isArray(user.extraAreas) && user.extraAreas.includes(area))) {
     deny(403, 'area_denied', `Your role cannot open the ${area} area.`);
   }
   return true;
