@@ -5,7 +5,7 @@ All motion lives in `src/lib/motion.js` (engine) and `src/styles/motion.css` (lo
 | # | Feature | What it does |
 |---|---------|--------------|
 | 1 | Section transitions | Alternate sections and the call-to-action band open with a wipe as they scroll in. |
-| 2 | Page transitions | A "Somo." curtain closes on an internal link, the route changes, then it lifts. Not used inside the workspace. |
+| 2 | Page transitions | A "Somo." curtain closes on an internal link, the route changes, then it lifts. Inside the workspace the old page slides away, a colour bar sweeps across the top and the new page flows in panel by panel. |
 | 3 | Parallax | Hero photo, floating sheet, stamp and gallery photos drift at different speeds. |
 | 4 | Scroll animations | Headings, cards, steps, plans and FAQ rise in with a stagger; numbers count up; a progress bar and back-to-top ring track the scroll; the nav highlights the section in view. |
 | 5 | Cursor interactions | Ring cursor that changes to "View" on photos, grows on links, leans buttons towards the pointer, tilts the hero sheet, spotlights cards. Mouse and pen only. |

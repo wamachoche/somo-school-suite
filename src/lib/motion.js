@@ -230,6 +230,7 @@ export function startMotion() {
 function buildChrome() {
   const body = document.body;
   S.els.bar = make('div', 'mo-bar', { 'aria-hidden': 'true' });
+  S.els.flow = make('div', 'mo-flow', { 'aria-hidden': 'true' });
   S.els.curtain = make('div', 'mo-curtain', { 'aria-hidden': 'true' });
   S.els.curtain.innerHTML = '<span class="mo-curtain-mark">Somo<em>.</em></span>';
   S.els.top = make('button', 'mo-top', { type: 'button', 'aria-label': 'Back to the top' });
@@ -242,7 +243,7 @@ function buildChrome() {
   S.els.ring = make('div', 'mo-cursor', { 'aria-hidden': 'true' });
   S.els.dot = make('div', 'mo-cursor-dot', { 'aria-hidden': 'true' });
   S.els.label = make('div', 'mo-cursor-label', { 'aria-hidden': 'true' });
-  for (const el of [S.els.bar, S.els.curtain, S.els.top, S.els.ring, S.els.dot, S.els.label]) body.appendChild(el);
+  for (const el of [S.els.bar, S.els.flow, S.els.curtain, S.els.top, S.els.ring, S.els.dot, S.els.label]) body.appendChild(el);
 }
 
 // ---------- routes: page transitions ----------
@@ -260,6 +261,7 @@ export function routeChanged(pathname, hash = '') {
 
   if (!samePath && !first) {
     if (curtain && S.on) revealCurtain();
+    else if (S.on && isAppPath(pathname)) playFlow();
     // A new page starts at the top; a link to a section keeps its target.
     if (!hash) window.scrollTo(0, 0);
   }
@@ -306,6 +308,16 @@ function coverThen(next) {
   }, 3000);
 }
 
+function playFlow() {
+  const f = S.els.flow;
+  if (!f) return;
+  f.classList.remove('go');
+  void f.offsetWidth;
+  f.classList.add('go');
+  window.clearTimeout(S.flowTimer);
+  S.flowTimer = window.setTimeout(() => f.classList.remove('go'), 1000);
+}
+
 function revealCurtain() {
   const c = S.els.curtain;
   if (!c) return;
@@ -337,7 +349,25 @@ function onLinkClick(e) {
     return;
   }
   if (url.origin !== window.location.origin || url.pathname === window.location.pathname) return;
-  if (!shouldCurtain(window.location.pathname, url.pathname)) return;
+  if (!shouldCurtain(window.location.pathname, url.pathname)) {
+    // Between two workspace pages: the current page slides away, then the next flows in.
+    if (!isAppPath(url.pathname) || !isAppPath(window.location.pathname) || S.exiting) return;
+    e.preventDefault();
+    e.stopPropagation();
+    S.exiting = true;
+    document.body.classList.add('mo-leaving');
+    window.setTimeout(() => {
+      S.bypass = true;
+      try {
+        a.click();
+      } finally {
+        S.bypass = false;
+        S.exiting = false;
+        window.setTimeout(() => document.body.classList.remove('mo-leaving'), 30);
+      }
+    }, 170);
+    return;
+  }
   e.preventDefault();
   e.stopPropagation();
   if (S.exiting) return;
